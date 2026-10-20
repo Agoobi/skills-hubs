@@ -8,7 +8,7 @@ Commands:
   metadata init|check           write or validate output/metadata.json for upload
   theme --accent "#RRGGBB"      derive the full colour theme from one brand accent
   logo <brand-or-domain>        download real logo candidates and record their sources
-  tts                           synthesise one piece of narration
+  tts                           synthesise one piece of narration (OpenRouter, or VieNeu when voice is "vieneu:<voiceId>")
   tts-script                    synthesise every scene of script.json and write the timing manifest
   voices                        list speech models available on OpenRouter
   thumbnail                     generate a cover image in the paper-collage mascot style
@@ -147,6 +147,11 @@ def cmd_check(args: argparse.Namespace) -> None:
     if not report["openrouter_key"]:
         report["problems"].append("Thiếu OpenRouter API key.")
     report["tts_model"] = settings.get("openrouter", {}).get("tts_model", DEFAULT_TTS_MODEL)
+    vkey = os.environ.get("VIENEU_API_KEY") or settings.get("vieneu", {}).get("api_key", "")
+    report["vieneu_key"] = mask(vkey) if vkey and "DAN_KEY" not in vkey else None
+    if not report["vieneu_key"] and any(str(c.get("voice", "")).startswith(VIENEU_PREFIX)
+                                        for c in settings.get("channels", {}).values()):
+        report["problems"].append("Có kênh dùng giọng vieneu: nhưng thiếu VieNeu API key.")
     report["image_model"] = settings.get("openrouter", {}).get("image_model", DEFAULT_IMAGE_MODEL)
     channels = settings.get("channels", {})
     report["channels"] = list(channels)
@@ -563,6 +568,50 @@ def audio_duration(path: Path) -> float:
     return float(out.stdout.strip())
 
 
+VIENEU_PREFIX = "vieneu:"
+DEFAULT_VIENEU_URL = "https://api.vieneu.io/api/v1"
+
+
+def vieneu_key(settings: dict) -> str:
+    key = os.environ.get("VIENEU_API_KEY") or settings.get("vieneu", {}).get("api_key", "")
+    if not key or "DAN_KEY" in key:
+        die("Thiếu VieNeu API key (settings.json > vieneu.api_key hoặc biến VIENEU_API_KEY).")
+    return key
+
+
+def vieneu_tts(settings: dict, cfg: dict, voice_id: str, text: str) -> bytes:
+    """Read `text` with a VieNeu voice and return WAV bytes.
+
+    Cloned voices ("clone_...") only work on the REST API, not on the MCP server, so this
+    skill always uses REST. The POST is billed, so it is never retried; only the status poll is.
+    """
+    base = settings.get("vieneu", {}).get("base_url", DEFAULT_VIENEU_URL).rstrip("/")
+    headers = {"Authorization": f"Bearer {vieneu_key(settings)}", "Content-Type": "application/json"}
+    payload: dict = {"text": text.strip(), "voiceId": voice_id}
+    if cfg.get("emotion"):
+        payload["emotion"] = cfg["emotion"]
+    status, _, body = http(f"{base}/tts", method="POST", headers=headers, body=json.dumps(payload).encode("utf-8"), timeout=120)
+    if status not in (200, 201):
+        die(f"VieNeu TTS từ chối yêu cầu. HTTP {status}: {body[:300].decode('utf-8', errors='replace')}")
+    job = json.loads(body).get("jobId")
+    if not job:
+        die(f"VieNeu không trả jobId: {body[:200].decode('utf-8', errors='replace')}")
+    for _ in range(100):
+        time.sleep(2)
+        status, _, body = http(f"{base}/tts/{job}", headers=headers, timeout=60)
+        if status != 200:
+            continue
+        info = json.loads(body)
+        if info.get("status") == "completed" and info.get("audioUrl"):
+            code, _, audio = http(info["audioUrl"], timeout=300)
+            if code != 200 or not audio:
+                die(f"Không tải được âm thanh VieNeu (HTTP {code}). Job {job} đã tính phí, tải lại từ GET {base}/tts/{job}.")
+            return audio
+        if info.get("status") in ("failed", "error"):
+            die(f"VieNeu tạo âm thanh thất bại. Job {job}: {info}")
+    die(f"VieNeu chưa xong sau 200 giây. Đừng tạo lại; lấy kết quả bằng GET {base}/tts/{job}.")
+
+
 def synthesize(settings: dict, cfg: dict, text: str, out_base: Path, *, voice: str | None = None,
                style: str | None = None, speed: float | None = None) -> dict:
     openrouter = settings.get("openrouter", {})
@@ -570,27 +619,33 @@ def synthesize(settings: dict, cfg: dict, text: str, out_base: Path, *, voice: s
     voice = voice or cfg.get("voice") or "Kore"
     style = style if style is not None else cfg.get("voice_style", "")
     speed = speed if speed is not None else cfg.get("speed")
-    # Gemini speech models take delivery direction as a natural-language lead-in to the text.
-    spoken = f"{style.strip()}: {text.strip()}" if style and style.strip() else text.strip()
-    payload: dict = {"model": model, "input": spoken, "voice": voice,
-                     "response_format": openrouter.get("response_format", "pcm")}
     # The speech model ignores a numeric speed, so tempo is applied locally after synthesis.
     tempo = float(speed) if speed and abs(float(speed) - 1.0) > 1e-6 else None
-    last_error = ""
-    for attempt in range(3):
-        status, headers, body = http(
-            f"{openrouter.get('base_url', DEFAULT_BASE_URL)}/audio/speech", method="POST",
-            headers={"Authorization": f"Bearer {api_key(settings)}", "Content-Type": "application/json",
-                     "X-Title": "lam-video-kieu-metics-media"},
-            body=json.dumps(payload).encode("utf-8"), timeout=300)
-        if status == 200 and body:
-            break
-        last_error = f"HTTP {status}: {body[:300].decode('utf-8', errors='replace')}"
-        if status in (400, 401, 402, 403, 404):
-            die(f"OpenRouter TTS từ chối yêu cầu. {last_error}")
-        time.sleep(2 * (attempt + 1))
+    if voice.startswith(VIENEU_PREFIX):
+        # VieNeu has no free-text delivery direction, so `voice_style` is not sent.
+        model, style = "vieneu", ""
+        body = vieneu_tts(settings, cfg, voice[len(VIENEU_PREFIX):], text)
+        headers = {"Content-Type": "audio/wav"}
     else:
-        die(f"OpenRouter TTS lỗi sau 3 lần thử. {last_error}")
+        # Gemini speech models take delivery direction as a natural-language lead-in to the text.
+        spoken = f"{style.strip()}: {text.strip()}" if style and style.strip() else text.strip()
+        payload: dict = {"model": model, "input": spoken, "voice": voice,
+                         "response_format": openrouter.get("response_format", "pcm")}
+        last_error = ""
+        for attempt in range(3):
+            status, headers, body = http(
+                f"{openrouter.get('base_url', DEFAULT_BASE_URL)}/audio/speech", method="POST",
+                headers={"Authorization": f"Bearer {api_key(settings)}", "Content-Type": "application/json",
+                         "X-Title": "lam-video-kieu-metics-media"},
+                body=json.dumps(payload).encode("utf-8"), timeout=300)
+            if status == 200 and body:
+                break
+            last_error = f"HTTP {status}: {body[:300].decode('utf-8', errors='replace')}"
+            if status in (400, 401, 402, 403, 404):
+                die(f"OpenRouter TTS từ chối yêu cầu. {last_error}")
+            time.sleep(2 * (attempt + 1))
+        else:
+            die(f"OpenRouter TTS lỗi sau 3 lần thử. {last_error}")
     content_type = headers.get("Content-Type", headers.get("content-type", "")).lower()
     out_base.parent.mkdir(parents=True, exist_ok=True)
     if "audio/pcm" in content_type or "l16" in content_type:
@@ -649,6 +704,8 @@ def cmd_tts_script(args: argparse.Namespace) -> None:
     voice = args.voice or script.get("voice") or cfg.get("voice")
     openrouter = settings.get("openrouter", {})
     model = cfg.get("tts_model") or openrouter.get("tts_model", DEFAULT_TTS_MODEL)
+    if (voice or "").startswith(VIENEU_PREFIX):
+        model = "vieneu"
     cursor, scenes, generated, reused = 0.0, [], 0, 0
     ids = [scene.get("id") for scene in script.get("scenes", [])]
     if len(ids) != len(set(ids)) or not all(ids):

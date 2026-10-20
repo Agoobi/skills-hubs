@@ -63,5 +63,9 @@
       "captions": false,
       "music": true
     }
+  },
+  "vieneu": {
+    "api_key": "DAN_KEY_VIENEU_VAO_DAY",
+    "base_url": "https://api.vieneu.io/api/v1"
   }
 }

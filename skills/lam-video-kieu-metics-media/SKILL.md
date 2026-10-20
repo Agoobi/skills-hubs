@@ -12,7 +12,7 @@ metadata:
 
 # lam-video-kieu-metics-media
 
-Làm video hướng dẫn không lộ mặt theo ngôn ngữ hình ảnh của Metics Media: mở bằng kết quả thật, đồ hoạ giải thích sạch, thẻ chương, quay màn hình thật có zoom. Hỗ trợ **video ngắn** (dọc, 25–60 giây) và **video dài** (ngang, 3–25 phút), **nhiều kênh** với giọng và người xem riêng. Giọng đọc và ảnh bìa tạo qua OpenRouter. Dựng và xuất bằng HyperFrames.
+Làm video hướng dẫn không lộ mặt theo ngôn ngữ hình ảnh của Metics Media: mở bằng kết quả thật, đồ hoạ giải thích sạch, thẻ chương, quay màn hình thật có zoom. Hỗ trợ **video ngắn** (dọc, 25–60 giây) và **video dài** (ngang, 3–25 phút), **nhiều kênh** với giọng và người xem riêng. Giọng đọc tạo qua OpenRouter, hoặc qua VieNeu khi `voice` của kênh bắt đầu bằng `vieneu:` (dùng được giọng nhân bản của chủ kênh); ảnh bìa tạo qua OpenRouter. Dựng và xuất bằng HyperFrames.
 
 Dùng skill này khi người dùng muốn làm video hướng dẫn, video mẹo, video "mổ lỗi", tutorial công cụ, hoặc nói "làm video kiểu Metics Media", "làm short/TikTok hướng dẫn", "làm video dài cho YouTube" cho một kênh đã cấu hình.
 
