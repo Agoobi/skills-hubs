@@ -1,0 +1,4 @@
+/* cảnh h — class luôn có tiền tố cảnh */
+.h-big { position: absolute; left: 96px; top: 200px; display: flex; flex-direction: column; opacity: 0; }
+.h-big b { font-size: 330px; font-weight: 800; line-height: .85; color: var(--acc); }
+.h-big span { font-size: 92px; font-weight: 800; color: #fff; }

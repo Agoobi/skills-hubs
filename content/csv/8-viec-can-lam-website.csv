@@ -1,0 +1,8 @@
+﻿Ưu tiên,Vấn đề / cơ hội,Bằng chứng mình thấy,Đề xuất
+P1,Website chưa có trang/ nội dung nào về Hermes Agent,"Khi đọc trang chủ và /dich-vu/, không thấy chữ 'Hermes' hay VPS; chỉ có 'Dịch vụ OpenClaw AI' (từ 199.000đ/skill) mà không có trang chi tiết.","Tạo trang /hermes-agent/ (hoặc /setup-hermes-agent/): là gì, gói dịch vụ, giá/quy trình, FAQ, demo. Mọi video C1 trỏ về trang này."
+P1,Chưa có bảng giá cho dịch vụ setup Hermes,Hai đối thủ: Mona không công bố giá; Bách Dyon công bố 3 gói. Website của bạn công bố giá cho các agent khác nên khách sẽ mong đợi giá cho Hermes.,Chốt 2–3 gói (tự cài có hướng dẫn / cài hộ / cài hộ + đào tạo + hỗ trợ). Cần quyết định kinh doanh của bạn.
+P1,Slug blog đang là mã UUID,Hai trong ba bài blog có đường dẫn dạng /aiagentvn-71c4c1ae-.../ nên khó đọc và kém cho SEO.,Đổi slug theo tiêu đề; thiết lập chuyển hướng 301 từ link cũ.
+P2,Blog chỉ có 3 bài,Mỗi video dài nên có 1 bài blog tương ứng (transcript chỉnh sửa + hình) để lấy traffic tìm kiếm.,"Dùng backlog tab 3: video dài → bài blog cùng tên, nhúng video."
+P2,Số liệu tự công bố chưa có nguồn,"Website nêu '15.342+ bản quy trình đã gửi', 'tiết kiệm 70–90% thời gian vận hành'.","Gắn case study cụ thể hoặc bỏ/điều chỉnh. Khi dùng trong video, chỉ nói số đã kiểm chứng."
+P2,Trang /case-studies/ chưa được kiểm tra,Mình chưa mở trang này trong lần phân tích.,Kiểm tra và cập nhật cùng lúc với video case study (C2-case).
+P3,Học từ Mona: đặt tên mascot cho từng agent,"Mona đặt tên con vật (Gấu Cười, Dê Cười...) và gắn trạng thái 'đang chạy/đang bán'. Dễ nhớ, dễ làm series.",Cân nhắc đặt tên cho 9 agent của bạn để làm series video và short.

@@ -1,0 +1,104 @@
+{
+  "asr": {
+    "python": "",
+    "model": "large-v3-turbo",
+    "device": "cpu",
+    "compute_type": "int8",
+    "language": "vi"
+  },
+  "vieneu": {
+    "mcp_url": "https://api.vieneu.io/mcp",
+    "keys_file": "C:/Users/<ban>/.claude/scheduled-tasks/<task>/keys.env",
+    "key_names": [
+      "VIENEU",
+      "VIENEU2"
+    ],
+    "voice": "",
+    "speed": 1.0
+  },
+  "vps": {
+    "host": "root@103.78.1.33",
+    "dir": "/root/video/khanh-hung",
+    "hyperframes": "hyperframes@0.8.163",
+    "min_free_gb": 3
+  },
+  "default_channel": "aiagentvn",
+  "channels": {
+    "aiagentvn": {
+      "label": "AI Agent VN",
+      "handle": "@aiagentvn",
+      "platforms": [
+        "facebook-reels",
+        "tiktok",
+        "youtube-shorts"
+      ],
+      "language": "vi",
+      "speaker": "Khang",
+      "persona": "Xưng 'mình', gọi người xem là 'anh chị' hoặc 'mọi người'. Nói thẳng, đời thường, như đang khoe đồ mình làm.",
+      "audience": "Chủ shop, chủ doanh nghiệp nhỏ muốn dùng AI agent làm thay việc lặp lại",
+      "voice": "",
+      "brand": {
+        "accent": "#465fff",
+        "accent_light": "#9cb9ff",
+        "accent_2": "#3641f5",
+        "accent_deep": "#161950",
+        "deep_2": "#0d1033",
+        "warm": "#f79009",
+        "warm_strong": "#dc6803",
+        "good": "#12b76a",
+        "bad": "#f04438",
+        "ink": "#070912",
+        "logo": "assets/brand/aiagentvn/apple-touch-icon.png",
+        "logo_text": "AI Agent VN",
+        "avatar": "",
+        "watermark": "aiagentvn.com",
+        "tagline": "Tự động hoá quy trình doanh nghiệp bằng AI",
+        "chips": [
+          {
+            "icon": "bot",
+            "text": "Chatbot 24/7"
+          },
+          {
+            "icon": "file-text",
+            "text": "Content tự động"
+          },
+          {
+            "icon": "chart-column",
+            "text": "Báo cáo"
+          }
+        ]
+      },
+      "cta": {
+        "kicker": "Muốn có agent như vầy?",
+        "title": "Nhận quy trình AI agent",
+        "offers": [
+          {
+            "label": "Agent có sẵn",
+            "value": "Từ *999.000đ*"
+          },
+          {
+            "label": "Cài xong là",
+            "value": "Giao việc được ngay"
+          }
+        ],
+        "button": "Nhắn tư vấn ngay",
+        "url": "aiagentvn.com"
+      },
+      "share_prompt": {
+        "question": "Đồng nghiệp còn làm tay việc này?",
+        "line": "Gửi video này cho họ"
+      },
+      "glossary": {
+        "ai agent": "AI agent",
+        "en tám en": "n8n",
+        "e learning": "e-learning",
+        "làm biến": "làm biếng"
+      },
+      "avoid": [
+        "cam kết 100%",
+        "siêu dễ",
+        "ai cũng làm được"
+      ]
+    }
+  }
+}

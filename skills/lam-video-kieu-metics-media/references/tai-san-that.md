@@ -54,7 +54,7 @@ File bước:
 }
 ```
 
-Các lệnh: `goto`, `wait`, `move`, `click`, `type`, `scroll`, `scrollto` (cuộn mượt đưa một phần tử vào giữa khung), `key`, `mark` (đánh dấu mốc cho lúc dựng), `shot` (chụp ảnh tĩnh), `scene` / `end` (xem dưới). `--format short` quay khung dọc 1080×1920; nhiều trang web hiện bản mobile ở khung này, đúng thứ người xem điện thoại sẽ thấy.
+Các lệnh: `goto`, `wait`, `move`, `click`, `type`, `typewords` (gõ từng từ bằng insertText, dùng cho terminal xterm.js trong trang vì gõ từng ký tự tiếng Việt có dấu sẽ làm terminal mất chữ đứng trước), `scroll`, `scrollto` (cuộn mượt đưa một phần tử vào giữa khung), `key`, `mark` (đánh dấu mốc cho lúc dựng), `shot` (chụp ảnh tĩnh), `scene` / `end` (xem dưới). `--format short` quay khung dọc 1080×1920; nhiều trang web hiện bản mobile ở khung này, đúng thứ người xem điện thoại sẽ thấy.
 
 ### Quay khớp độ dài lời đọc
 

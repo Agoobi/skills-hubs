@@ -190,6 +190,20 @@ async function record(playwright, args) {
           await page.keyboard.type(step.text, { delay: step.delay || 55 });
           break;
         }
+        case "typewords": {
+          // For terminals (xterm.js) in the page: typing a Vietnamese diacritic character by character
+          // makes the terminal drop the letter before it, so text goes in word by word with insertText.
+          const target = await centerOf(step.selector);
+          await glide(target.x, target.y, step.ms);
+          await page.mouse.click(target.x, target.y);
+          entry.box = target.box;
+          const words = String(step.text).split(" ");
+          for (const [i, word] of words.entries()) {
+            await page.keyboard.insertText(i < words.length - 1 ? `${word} ` : word);
+            await page.waitForTimeout(step.delay || 70);
+          }
+          break;
+        }
         case "key":
           await page.keyboard.press(step.key);
           break;

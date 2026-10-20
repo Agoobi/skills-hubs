@@ -24,6 +24,19 @@
       "featured": true
     },
     {
+      "id": "lam-video-kieu-khanh-hung",
+      "path": "skills/lam-video-kieu-khanh-hung",
+      "name": "Bot Dựng footage kiểu Khánh Hùng",
+      "summary": "Dựng clip quay sẵn thành reel dọc: giữ giọng thật, cắt sát, thẻ đồ hoạ bật đúng chữ đang nói, phụ đề, màu theo kênh",
+      "category": "marketing",
+      "icon": "clapperboard",
+      "tags": ["video", "reels", "tiktok", "footage", "khanh-hung"],
+      "version": "0.1.0",
+      "agents": ["hermes"],
+      "requires": { "toolsets": ["web", "terminal"], "env": [] },
+      "featured": true
+    },
+    {
       "id": "viet-bai-facebook-fanpage",
       "path": "skills/viet-bai-facebook-fanpage",
       "name": "Bot Viết bài Fanpage",

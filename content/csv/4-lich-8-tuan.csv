@@ -1,0 +1,56 @@
+﻿Tuần,Mục tiêu tuần,Video dài (pillar/spoke dài),Short / TikTok,Blog / Post,Số mục
+1,Dựng nền Hermes: pillar + cài đặt + lead magnet,"C1-01: Hermes Agent là gì? Nhân viên AI chạy 24/7 trên server vài đô một tháng
+C1-03: Cài Hermes lên VPS trong 10 phút, không cần viết code
+C2-15: Agent Content: lịch content 30 ngày, đăng 4 kênh, 450.000đ/tháng
+C3-24: AI Agent là gì? Giải thích cho người không biết kỹ thuật (LLM → Workflow → Agent)","C1-02: Hermes khác ChatGPT/Claude ở 3 điều bạn không mua được
+C3-25: Chatbot, Workflow, Agent khác nhau thế nào? (1 bảng)
+C8-53: Tin AI tuần này trong 60 giây (bản dành cho chủ doanh nghiệp)
+C9-61: Lead magnet: bình luận từ khóa để nhận bộ quy trình agent",,8
+2,Chứng minh: demo thật và payoff 'agent nhắn trước',"C1-04: Chat với Hermes từ điện thoại: nối Telegram trong 5 phút
+C1-05: Dạy Hermes một lần, nó nhớ mãi: Memory & Skill
+C1-06: Hermes tự nhắn tin cho bạn mỗi sáng: tự động hóa việc lặp hằng tuần
+C2-14: Demo: Chatbot trả lời khách lúc 2 giờ sáng trên Messenger và Zalo OA
+C3-26: 7 cấp độ dùng AI: bạn đang ở cấp nào?
+C7-49: 5 rủi ro bảo mật khi cho AI Agent vào máy và dữ liệu công ty","C1-09: Hermes làm gì trong một ngày của chủ shop? (series 5 short)
+C3-28: 5 việc nên giao cho Agent đầu tiên
+C4-31: 6 cấp độ dùng Claude: từ chat đến agent tự làm việc",,9
+3,"Chốt phản đối: chi phí, so sánh, case","C1-07: Hermes + Google Drive/Sheet + MCP: giao việc nghiên cứu đối thủ
+C1-10: Hermes vs OpenClaw vs Claude Code: chọn con nào cho công ty nhỏ?
+C2-13: Thuê Agent hay thuê nhân viên? So sánh chi phí thật cho văn phòng 5–10 người
+C3-27: 3 câu hỏi trước khi làm agent: đừng làm nếu chưa trả lời được
+C5-36: Xây AI Agent đầu tiên bằng n8n trong 18 phút (không cần code)
+C7-48: Chạy agent một tháng tốn bao nhiêu? Bảng chi phí VPS + model + token","C2-17: Trợ lý báo cáo AI: gom 3 nền tảng thành 1 báo cáo mỗi sáng
+C2-23: Nhờ Agent trả lời tin nhắn khách, chủ shop làm gì với thời gian rảnh?
+C4-32: Skill là gì? 6 skill miễn phí nên cài cho marketing
+C7-51: Tiết kiệm token Claude với 3 thủ thuật",,10
+4,"Mở rộng sang doanh nghiệp: Nhân sự AI, quảng cáo","C1-08: Chia việc cho đội sub-agent và bảng Kanban của Hermes
+C2-22: Nhân sự AI: 8 agent dựng sẵn cho một công ty, xem từng con làm gì
+C4-30: Học 80% Claude Cowork/Claude Code trong 20 phút (bản tiếng Việt)
+C5-38: Chatbot trả lời khách bằng tài liệu của chính shop (RAG)
+C6-42: 3 cách kiếm tiền với trợ lý AI chạy 24/7 (kèm rủi ro thật)","C1-12: Hermes Desktop: agent nằm sẵn một phím tắt trên mọi màn hình
+C2-16: Agent Facebook Ads: giao brief, nhận cả chiến dịch
+C3-29: RAG, MCP, Skill, Harness: 4 thuật ngữ AI trong 4 video 60 giây
+C7-50: Chọn model đúng việc: việc rẻ dùng model rẻ, việc khó dùng model mạnh",,9
+5,Case study thật + an toàn,"C1-11: Chạy Claude Code 24/7 trên VPS và điều khiển bằng điện thoại
+C2-21: Case study: mình cài Agent cho một doanh nghiệp thật, từ trước đến sau
+C4-33: MCP là gì? Nối agent vào Google Drive, Sheet, CRM
+C5-37: Trợ lý Telegram ghi hóa đơn/chi tiêu vào Google Sheet
+C5-40: n8n vs Zapier vs Hermes: khi nào dùng cái nào?
+C7-52: Dữ liệu công ty có an toàn khi giao cho agent? Quyền hạn, log và người duyệt
+C9-57: Chủ shop nên đăng gì? Kế hoạch 30 ngày do agent soạn","C2-18: Agent tuyển dụng: lọc 100 CV trong 5 phút
+C6-46: Skill là SaaS mới: đóng gói một việc thành skill 199.000đ",,9
+6,"Mở rộng đối tượng: no-code, thử nghiệm model","C4-34: Làm website đẹp bằng Claude Code mà không biết code
+C5-39: Voice agent nghe điện thoại, đặt lịch cho phòng khám/spa
+C6-43: Làm nghề setup agent cho doanh nghiệp: báo giá thế nào?
+C8-54: Mình test model X và Y trên 10 việc thật của doanh nghiệp Việt
+C9-58: Làm 100 video ngắn mỗi tháng mà không cần editor","C2-19: Agent pháp chế: soạn hợp đồng theo mẫu rồi người duyệt
+C2-20: Email chăm khách cũ: nhắc đúng người đúng lúc
+C4-35: Claude làm slide đúng thương hiệu: 3 bước",,8
+7,Kiếm tiền & nhân hiệu,"C5-41: Tự host n8n trên VPS: miễn phí giới hạn, trả đúng phần cần
+C6-44: Lộ trình 90 ngày thay thu nhập 9–5 bằng dịch vụ AI (thực tế, không hứa hẹn)
+C6-45: 7 dịch vụ một người làm được với AI Agent
+C8-55: 10 xu hướng công nghệ 2026: bản video từ bài blog của aiagentvn",C9-59: 5 cách mở video để người xem không lướt qua,,5
+8,"Tổng kết, tái sử dụng, đo kết quả",C9-60: Founder nói trước camera tự tin hơn: ba bài tập 10 phút,,"C6-47: Chương trình đối tác: giới thiệu khách cài agent, nhận hoa hồng
+C8-56: Dòng vốn vào startup AI Việt Nam: điều này có nghĩa gì với doanh nghiệp nhỏ",3
+"Nhịp đề xuất mỗi tuần: 1–2 video dài, 3–4 short (cắt từ video dài + short riêng), 1 bài blog hoặc post. Điều chỉnh theo năng lực dựng của bạn.",,,,,
+"Cột 'Tuần' ở tab 3 là gợi ý thứ tự. Bạn có thể đổi số tuần, tab này sẽ không tự cập nhật (là bản chụp lúc tạo file).",,,,,

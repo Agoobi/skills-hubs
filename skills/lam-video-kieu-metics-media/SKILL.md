@@ -1,7 +1,7 @@
 ---
 name: lam-video-kieu-metics-media
 description: Làm video hướng dẫn kiểu Metics Media, ngắn hoặc dài.
-version: 0.5.0
+version: 0.6.0
 author: Agoobi
 license: MIT
 metadata:
@@ -32,6 +32,7 @@ Chi tiết quan sát và số đo nằm trong `references/phan-tich-phong-cach.m
 3. **Không bịa.** Bước thao tác, giá, tên nút, kết quả phải có trong `research.md` kèm nguồn.
 4. **Không in API key ra chat.** Không gõ mật khẩu, không vượt CAPTCHA; người dùng tự đăng nhập.
 5. **Không đăng video.** Skill kết thúc ở file mp4 và phần mô tả. Người dùng tự đăng.
+6. **Dựng từng cảnh một, chất lượng trước, thời gian không quan trọng.** Với mỗi cảnh: nêu concept bằng chữ → dựng riêng cảnh đó → snapshot và tự xem → sửa → mới sang cảnh sau. Không dựng hay sửa nhiều cảnh một lèo. Chi tiết, chuẩn chất lượng và các bẫy đã gặp: `references/video-dai-tung-canh.md`. Quy tắc này giữ nguyên cả ở autopilot.
 
 ## Cài đặt (một lần)
 
@@ -76,14 +77,16 @@ Tạo mẫu câu hook bằng `tts --channel <alias> --text "..." --out <dự án
 Đọc `references/edit-tokens.md` và `references/design-tokens.md`. Lập `storyboard.md`: mỗi cảnh một dòng với mốc thời gian lấy từ `manifest.json`, kiểu hình, tài sản, chuyển động (kiểu vào lấy tên trong mục "Từ vựng chuyển động", hai cảnh liền nhau không trùng kiểu; zoom vào đâu theo `captures/*.log.json`; viên thuốc tên miền lúc nào), chữ trên hình và mốc cụm chữ nhấn hiện ra. Kiểm theo giới hạn hình đứng yên của định dạng. Người dùng duyệt bảng này trước khi dựng.
 
 **Cổng 8 — Dựng bằng HyperFrames.**
+Video dài: copy `templates/video-dai/` vào thư mục dự án (`story.py` theo từng câu, `build.py`, `scenes/<id>.py`) và làm theo vòng từng cảnh trong `references/video-dai-tung-canh.md`. Thường làm bản không giọng có phụ đề trước để duyệt hình, sau đó mới thu giọng từng câu bằng `vo.py`.
 Nạp skill `/hyperframes` rồi `/hyperframes-core` (hợp đồng dựng), `/general-video` (video dài) và `/hyperframes-cli`. Dựng đúng `storyboard.md`:
 - Dùng các khối trong `assets/tokens.css` và `assets/blocks.html`, màu từ `theme.css`, font Inter Tight đặt trong `assets/fonts` có `@font-face`.
 - Lời đọc là các file trong `audio/`, đặt đúng mốc `start` của manifest. Video quay màn hình là `<video>` thật, zoom bằng cách biến đổi lớp bọc bên trong.
-- Video ngắn luôn có phụ đề dựng sẵn, bám theo lời đọc.
-Chạy `npx hyperframes check` tới khi sạch lỗi. Chụp ảnh tĩnh ở giữa mỗi cảnh (`snapshot`) và **tự xem từng ảnh**: chữ tràn, logo vỡ, vùng an toàn. Mở bản xem trước cho người dùng; sửa theo góp ý.
+- Video ngắn luôn có phụ đề dựng sẵn, bám theo lời đọc. Phụ đề là chữ trắng đứng yên, không có vệt sáng chạy theo chữ.
+- Không gắn nhãn tự khẳng định kiểu "THẬT · KHÔNG DỰNG", "quay màn hình thật", "không tự bịa"; người xem tự hiểu. Nhãn "ví dụ minh họa" cho dữ liệu giả định thì giữ.
+Chạy `npx hyperframes check` tới khi sạch lỗi. Chụp ảnh tĩnh ở giữa mỗi cảnh (`snapshot`) và **tự xem từng ảnh**: chữ tràn, logo vỡ, vùng an toàn, font đúng Inter Tight (đủ 3 file `@font-face`). Mở bản xem trước cho người dùng; sửa theo góp ý. Preview cục bộ làm máy người dùng lag: tắt ngay khi người dùng xem xong.
 
 **Cổng 9 — Kiểm cuối và xuất.**
-Chạy danh sách kiểm ở cuối `references/edit-tokens.md` và báo kết quả từng mục. Người dùng đồng ý thì `npx hyperframes render`, xuất ra đúng đường dẫn `output` ghi trong `project.json` (`output/<tên-video>.mp4`). Xem lại file mp4: khung đầu, khung cuối, một khung giữa mỗi chương, và nghe đoạn đầu.
+Chạy danh sách kiểm ở cuối `references/edit-tokens.md` và báo kết quả từng mục. Người dùng đồng ý thì render **trên VPS** (`bash render_vps.sh` trong bộ khung video dài: tmux + `HF_CAPTURE_PARALLEL_STREAM=true`), rồi `bash qc_vps.sh` để kiểm khung đen, âm lượng, đoạn lặng và tải về đúng đường dẫn `output` ghi trong `project.json` (`output/<tên-video>.mp4`). Xem lại file mp4: khung đầu, khung cuối, một khung giữa mỗi chương, và nghe đoạn đầu.
 
 Sau đó tạo thông tin đăng: `metadata init --project <dự án>` sinh `output/metadata.json` với một khối cho mỗi nền tảng của kênh. Điền tiêu đề, mô tả, caption, hashtag theo `references/metadata.md` (TikTok cần mô tả dài, không chỉ một câu), rồi `metadata check --project <dự án>` tới khi không còn mục nào trong `problems`. Đưa người dùng xem nội dung đã điền.
 
@@ -151,6 +154,8 @@ Trong lúc chạy, báo một dòng ngắn mỗi khi xong một cổng. Ở Bàn
 | `references/kich-ban.md` | Cổng 3 và 4 |
 | `references/tai-san-that.md` | Cổng 2 và 5 |
 | `references/edit-tokens.md` | Cổng 7, 8, 9 |
+| `references/video-dai-tung-canh.md` | Mọi video dài, từ Cổng 7: vòng làm từng cảnh, bố cục, bẫy, giọng từng câu, render VPS |
+| `templates/video-dai/` | Bộ khung video dài để copy vào dự án |
 | `references/design-tokens.md` | Cổng 5 (màu) và 8 |
 | `references/metadata.md` | Cổng 9: điền `output/metadata.json` |
 | `references/thumbnail.md` | Cổng 9: phong cách và cách tạo ảnh bìa |
