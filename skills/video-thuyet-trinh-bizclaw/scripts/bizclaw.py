@@ -62,7 +62,7 @@ def run_script(cmd: str, need_token: bool) -> None:
             sys.exit(code)
         # Biến (kể cả key) đi qua stdin của ssh, không nằm trên dòng lệnh của máy nào.
         head = "".join(f"export {k}={sh_quote(v)}\n" for k, v in env.items())
-        body = SCRIPT.read_text(encoding="utf-8").replace('CMD="${1:-status}"', f'CMD={sh_quote(cmd)}')
+        body = SCRIPT.read_text(encoding="utf-8").replace(chr(13), "").replace('CMD="${1:-status}"', f'CMD={sh_quote(cmd)}')
         code = subprocess.run(["ssh", "-o", "BatchMode=yes", host, "bash -s"], input=(head + body).encode("utf-8")).returncode
     sys.exit(code)
 
