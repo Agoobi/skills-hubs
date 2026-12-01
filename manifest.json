@@ -137,7 +137,7 @@
       "tags": ["video", "bizclaw", "demo", "screen-recording", "presenter", "vieneu", "16x9"],
       "version": "0.1.0",
       "agents": ["claude"],
-      "requires": { "toolsets": ["terminal", "browser"], "env": ["GITHUB_TOKEN", "VIENEU_API_KEY"], "skills": ["dung-video-tho-nhan-vat-dan"] },
+      "requires": { "toolsets": ["terminal", "browser"], "env": ["VIENEU_API_KEY"], "env_alternatives": [["BIZCLAW_DEPLOY_KEY"], ["GITHUB_TOKEN"]], "skills": ["dung-video-tho-nhan-vat-dan"] },
       "featured": false
     },
     {
