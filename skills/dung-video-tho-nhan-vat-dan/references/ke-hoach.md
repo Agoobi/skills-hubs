@@ -52,6 +52,16 @@ Video đứng ở giây `at`, thu nhỏ sang một bên, nhân vật đi vào n�
 
 Dùng cho hook, tóm tắt, so sánh trước/sau, kêu gọi cuối video. `points` hiện dần theo lời; thêm `{ "text": "...", "on": "cụm từ" }` để khớp đúng chữ. `presenter: false` để bỏ nhân vật. `note`: dòng phụ, ví dụ ghi rõ số giả định.
 
+**Đừng để cảnh riêng chỉ là chữ trên nền phẳng** (chủ kênh chê "đơn điệu chán quá", 19/11/2026). Mọi cảnh riêng tự có nền động (quầng màu trôi, lưới chấm dịch dần) và các ý thành thẻ có số, ý đang nói sáng viền. Ngoài ra luôn thêm:
+
+| Trường | Dạng | Tác dụng |
+|---|---|---|
+| `kicker` | `"Tổng quan"` | Nhãn nhỏ màu nhấn trên tiêu đề. |
+| `shot` | số giây trong video thô, hoặc đường dẫn ảnh | Ảnh chụp sản phẩm thật trong khung trình duyệt, nghiêng, phóng chậm, nằm sau nhân vật. Chọn khung đã tải xong, có nội dung đúng ý cảnh. Gần như mọi cảnh riêng nên có. |
+| `points[i].shot` | số giây trong video thô | Ảnh nhỏ bên phải thẻ ý, hợp cho cảnh "video gồm mấy phần". |
+
+Ý viết dạng `"1. Một vòng menu"` thì số đầu dùng làm số trong thẻ. Thẻ chương có `kicker` chứa số (`"PHẦN 2"`) thì hiện số to mờ ở góc. Soi bằng `npx hyperframes@0.8.226 snapshot --at <giây,...> --no-end -o qa/snap .`: tiêu đề không chạm ảnh, chữ trong ô không quá 2 dòng.
+
 Ba khối đồ hoạ dùng được trong cảnh riêng:
 
 | Trường | Dạng | Dùng cho |

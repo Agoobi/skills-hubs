@@ -1,0 +1,5 @@
+settings.json
+tmp/
+__pycache__/
+scripts/rec/node_modules/
+scripts/rec/package-lock.json

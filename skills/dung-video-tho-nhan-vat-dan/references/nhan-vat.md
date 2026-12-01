@@ -28,3 +28,16 @@ Giữ một nhân vật xuyên suốt kênh để người xem nhận ra.
 Có ba nét mặt: ngậm, mở, chớp mắt. `cut` đo độ to của giọng 15 lần mỗi giây, `build.mjs` đổi nét mặt theo đó và tự chớp mắt khoảng 3,4 giây một lần. Đây là nhép miệng kiểu hoạt hình đơn giản, không khớp từng âm tiết.
 
 Cần khớp môi thật hoặc người ảo giống người thì phải dùng dịch vụ trả phí như HeyGen, nằm ngoài skill này.
+
+## Doanh nhân mặc vest (`outfit: "suit"`)
+
+Open Peeps không có vest cà vạt, nên `scripts/suit.mjs` tự vẽ thân doanh nhân đứng thẳng: vest, sơ mi trắng, cà vạt, khăn túi ngực, giày da. Đầu, râu, nét mặt vẫn lấy từ Open Peeps nên miệng vẫn nhép theo giọng. Dùng cho video cần nghiêm túc, chỉnh chu (chủ kênh yêu cầu 01/12/2026, video BizClaw Workflow).
+
+| Trường | Ý nghĩa | Ví dụ |
+|---|---|---|
+| `outfit` | `"suit"` để bật thân vest | `suit` |
+| `suit` | Màu vest và quần | `#1E2638` (xanh than) |
+| `tie` | Màu cà vạt | `#8E1B2B` (đỏ đô) |
+| `shirt`, `shoes` | Màu sơ mi, giày | `#FFFFFF`, `#15120F` |
+
+Bộ đã duyệt: tóc `FlatTop`, râu `FullMedium`, da `#E3B08A`, tóc `#15110E`, không kính. Tư thế: `calm` hai tay buông, `explain` tay phải mở ngửa sang bên, `point` tay duỗi chỉ (đường chỉ tự xuất phát từ đầu ngón, xem `pointTip` trong `presenter.mjs`). Khung tròn góc màn hình thu nhỏ đầu để thấy vai vest và cà vạt.

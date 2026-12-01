@@ -1,0 +1,666 @@
+{
+  "captions": true,
+  "music": {
+    "file": "assets/music.mp3",
+    "volume": 0.06
+  },
+  "blur": [],
+  "labels": {
+    "pause": "Tạm dừng",
+    "fast": "Tua nhanh",
+    "sample": "Dữ liệu ví dụ"
+  },
+  "beats": [
+    {
+      "id": "hook",
+      "type": "cutaway",
+      "kicker": "BizClaw · Workflow",
+      "title": "Khoản nợ 28 triệu, trễ 34 ngày, không ai nhắc",
+      "shot": 26,
+      "vo": "Một hoá đơn hai mươi tám triệu, trễ hạn ba mươi tư ngày, mà chưa ai nhắc. Không phải vì ai lười. Nhắc nợ là việc lặp lại, bận một chút là quên."
+    },
+    {
+      "id": "cach-lam",
+      "type": "cutaway",
+      "kicker": "Trong video này",
+      "title": "Giao đúng một việc cho AI",
+      "shot": 296,
+      "points": [
+        {
+          "text": "1. Xem tiền đang kẹt ở đâu",
+          "on": "kẹt"
+        },
+        {
+          "text": "2. Giao việc bằng workflow mẫu",
+          "on": "workflow mẫu"
+        },
+        {
+          "text": "3. Đọc bản thiết kế PDCA",
+          "on": "bản thiết kế"
+        },
+        {
+          "text": "4. Chạy thử, duyệt, rồi mới tự động",
+          "on": "chạy thử"
+        }
+      ],
+      "vo": "Hôm nay mình giao đúng một việc cho AI trên BizClaw: nhắc công nợ mỗi sáng. Xem tiền đang kẹt ở đâu, giao việc bằng workflow mẫu, đọc bản thiết kế, rồi chạy thử và duyệt trước khi cho nó tự chạy."
+    },
+    {
+      "id": "p1",
+      "type": "chapter",
+      "kicker": "PHẦN 1",
+      "title": "Tiền đang kẹt ở đâu",
+      "hold": 1.6
+    },
+    {
+      "id": "fin-kpi",
+      "src": [
+        3,
+        15.5
+      ],
+      "vo": "Đây là trang Kế toán của một tiệm hoa, dữ liệu ví dụ. Khách còn nợ năm mươi mốt triệu, trong đó hai mươi tám triệu đã quá hạn.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            52,
+            8,
+            30,
+            16
+          ],
+          "on": "Khách còn nợ",
+          "hold": 4
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "fin-aging",
+      "src": [
+        15.5,
+        24
+      ],
+      "vo": "Mở tab hoá đơn và công nợ. Thanh tuổi nợ cho thấy toàn bộ khoản quá hạn nằm ở nhóm ba mươi mốt đến sáu mươi ngày.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            14,
+            25.5,
+            84,
+            7
+          ],
+          "label": "Tuổi nợ",
+          "on": "Thanh tuổi nợ",
+          "hold": 4
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "fin-row",
+      "src": [
+        24,
+        30.6
+      ],
+      "vo": "Là hoá đơn của khách sạn Riverside, trễ ba mươi tư ngày.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            12,
+            56,
+            60,
+            16
+          ],
+          "at": 0.3,
+          "hold": 3.5
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "fin-pause",
+      "type": "pause",
+      "at": 30.6,
+      "presenter": {
+        "side": "right",
+        "pose": "point"
+      },
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            14,
+            62.5,
+            84,
+            4.5
+          ],
+          "label": "Quá hạn 34 ngày",
+          "on": "Khoản nợ",
+          "point": true
+        }
+      ],
+      "vo": "Khoản nợ càng để lâu càng khó đòi. Cách chắc nhất là có người nhắc đều, đúng giờ, mỗi ngày. Người đó, mình sẽ giao cho AI."
+    },
+    {
+      "id": "p2",
+      "type": "chapter",
+      "kicker": "PHẦN 2",
+      "title": "Giao việc bằng workflow",
+      "hold": 1.6
+    },
+    {
+      "id": "wf-intro",
+      "src": [
+        30.6,
+        48.3
+      ],
+      "vo": "Vào mục Workflow. Ở đây, mỗi việc lặp lại là một workflow, chạy theo vòng Plan, Do, Check, Act. Và có một luật: phải chạy thử, được duyệt đủ ba lần, mới được bật chạy theo lịch.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            13.5,
+            6,
+            41,
+            6
+          ],
+          "label": "Luật 3 lần duyệt",
+          "on": "một luật",
+          "hold": 4
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "wf-new",
+      "src": [
+        48.3,
+        73.5
+      ],
+      "vo": "Bấm Giao việc mới. Có hai cách: mô tả bằng lời để AI bóc tách, hoặc chọn một trong sáu workflow mẫu. Mình chọn mẫu số sáu: tài chính, công nợ, hợp đồng, dòng tiền.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            28,
+            26,
+            44,
+            48
+          ],
+          "at": 0.8,
+          "hold": 6
+        },
+        {
+          "kind": "highlight",
+          "rect": [
+            50,
+            61,
+            19,
+            9
+          ],
+          "label": "Mẫu số 6",
+          "on": "mẫu số sáu",
+          "hold": 3
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "wf-draft",
+      "src": [
+        73.5,
+        83.3
+      ],
+      "vo": "Workflow được tạo ở trạng thái nháp. Chưa có gì chạy cả.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            0,
+            38,
+            52
+          ],
+          "at": 0.6,
+          "hold": 3
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "p3",
+      "type": "chapter",
+      "kicker": "PHẦN 3",
+      "title": "Đọc bản thiết kế PDCA",
+      "hold": 1.6
+    },
+    {
+      "id": "pdca-plan",
+      "src": [
+        83.3,
+        111.7
+      ],
+      "vo": "Mở tab Thiết kế. Phần P là kế hoạch. Đầu vào: hoá đơn, sổ thu chi, hợp đồng. Tiêu chí đạt: tuổi nợ trên ba mươi ngày giảm mỗi tháng. Người duyệt là kế toán hoặc chủ. Phạm vi: chỉ nhắc nội bộ, tin nhắc khách phải được duyệt.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            14,
+            38,
+            32
+          ],
+          "on": "Phần P",
+          "hold": 14
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "pdca-pause",
+      "type": "pause",
+      "at": 111.7,
+      "presenter": {
+        "side": "left",
+        "pose": "explain"
+      },
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            23,
+            33.5,
+            20.5
+          ],
+          "label": "Kế hoạch",
+          "on": "nhân viên mới",
+          "point": true
+        }
+      ],
+      "vo": "Nghe thì giống giấy tờ, nhưng đây chính là cách anh chị giao việc cho một nhân viên mới: làm gì, thế nào là đạt, ai duyệt, và được tự quyết tới đâu."
+    },
+    {
+      "id": "pdca-do",
+      "src": [
+        111.7,
+        137.8
+      ],
+      "vo": "Phần D là các bước, chạy theo thứ tự. Bước một, nhắc hoá đơn quá hạn, gắn kỹ năng nhắc công nợ. Bước hai, rà hợp đồng sắp hết hạn. Bước ba, gửi tóm tắt tài chính cho chủ.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            18,
+            38,
+            58
+          ],
+          "at": 0.5,
+          "hold": 20
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "pdca-ca",
+      "src": [
+        137.8,
+        159.9
+      ],
+      "vo": "Phần C kiểm chứng bằng kết quả thật: không hoá đơn quá hạn nào chưa được nhắc. Phần A nói lỗi thì làm gì: báo kế toán kiểm tra tay, và dừng nếu số liệu ngân hàng chưa đồng bộ. Lịch chạy: chín giờ sáng mỗi ngày.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            48.5,
+            33.5,
+            10
+          ],
+          "label": "Check",
+          "on": "Phần C",
+          "hold": 4
+        },
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            61,
+            33.5,
+            18
+          ],
+          "label": "Act",
+          "on": "Phần A",
+          "hold": 5
+        },
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            81.5,
+            17,
+            5
+          ],
+          "label": "9:00 mỗi ngày",
+          "on": "Lịch chạy",
+          "hold": 3
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "pdca-toggle",
+      "src": [
+        159.9,
+        182.1
+      ],
+      "vo": "Cuối cùng, bật Kết quả cần chủ duyệt, rồi lưu. Từ giờ, cái gì gửi ra ngoài cũng phải qua tay mình.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            78,
+            38,
+            22
+          ],
+          "at": 0.3,
+          "hold": 6
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "type": "chapter",
+      "kicker": "PHẦN 4",
+      "title": "Chạy thử và duyệt",
+      "hold": 1.6
+    },
+    {
+      "id": "trial-start",
+      "src": [
+        182.1,
+        202.5
+      ],
+      "vo": "Quay lại Lịch sử chạy, bấm Bắt đầu thử nghiệm. Thanh tiến độ hiện không trên ba. Bấm Chạy thử ngay.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            0,
+            38,
+            52
+          ],
+          "at": 0.3,
+          "hold": 10
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "run1",
+      "src": [
+        202.5,
+        233
+      ],
+      "vo": "Chỉ vài giây sau, lượt chạy xong. Nhắc công nợ: đã nhắc một hoá đơn. Rà hợp đồng xong. Báo cáo sẽ gửi khi lượt chạy kết thúc. Trạng thái: chờ chủ duyệt.",
+      "fx": [
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            10,
+            38,
+            38
+          ],
+          "at": 0.2,
+          "hold": 11
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "run1-pause",
+      "type": "pause",
+      "at": 233,
+      "presenter": {
+        "side": "left",
+        "pose": "point"
+      },
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            39.5,
+            20,
+            5.5
+          ],
+          "label": "Bạn quyết",
+          "on": "duyệt và gửi",
+          "point": true
+        }
+      ],
+      "vo": "Đây là điểm quan trọng nhất. AI làm xong, nhưng chưa gửi gì ra ngoài. Anh chị đọc kết quả, đúng thì duyệt và gửi, sai thì từ chối. Quyền quyết vẫn ở anh chị."
+    },
+    {
+      "id": "run1-approve",
+      "src": [
+        233,
+        239.5
+      ],
+      "vo": "Mình bấm Duyệt và gửi.",
+      "fx": [],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "notif",
+      "src": [
+        247.5,
+        254.6
+      ],
+      "vo": "Sang trang Thông báo. Có hai dòng mới: kết quả workflow chờ duyệt, và một hoá đơn quá hạn hai mươi tám triệu của khách sạn Riverside.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            14.5,
+            14.5,
+            84,
+            4
+          ],
+          "label": "Chờ duyệt",
+          "on": "kết quả workflow",
+          "hold": 2.5
+        },
+        {
+          "kind": "highlight",
+          "rect": [
+            14.5,
+            20.5,
+            84,
+            4.5
+          ],
+          "label": "Hoá đơn quá hạn",
+          "on": "một hoá đơn",
+          "hold": 3.5
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "runs23",
+      "src": [
+        254.6,
+        289.8
+      ],
+      "vo": "Quay lại workflow, chạy thử và duyệt thêm hai lượt. Làm thật thì anh chị nên rải ba lượt này ra ba đến bảy ngày, để thấy AI chạy đúng trên số liệu mỗi ngày.",
+      "fx": [],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "p5",
+      "type": "chapter",
+      "kicker": "PHẦN 5",
+      "title": "Bật tự động",
+      "hold": 1.6
+    },
+    {
+      "id": "auto",
+      "src": [
+        289.8,
+        318.6
+      ],
+      "vo": "Đủ ba trên ba lượt được duyệt, BizClaw mới cho bật tự động. Bấm Bật tự động. Trạng thái chuyển sang tự động theo lịch, chín giờ sáng mỗi ngày. Muốn dừng lúc nào, bấm Tạm dừng.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            66,
+            13,
+            33.5,
+            5
+          ],
+          "label": "3/3 lượt duyệt",
+          "on": "ba trên ba",
+          "hold": 3.5
+        },
+        {
+          "kind": "zoom",
+          "rect": [
+            62,
+            0,
+            38,
+            22
+          ],
+          "on": "Trạng thái chuyển",
+          "hold": 6
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "list",
+      "src": [
+        318.6,
+        329
+      ],
+      "vo": "Ở trang danh sách, ô Tự động đã lên một. Việc nhắc nợ giờ có người làm, đều đặn, mỗi sáng.",
+      "fx": [
+        {
+          "kind": "highlight",
+          "rect": [
+            56.5,
+            12,
+            21,
+            8
+          ],
+          "label": "Tự động: 1",
+          "on": "ô Tự động",
+          "hold": 3
+        },
+        {
+          "kind": "highlight",
+          "rect": [
+            14,
+            25.5,
+            85,
+            9.5
+          ],
+          "label": "Chạy 9:00",
+          "on": "Việc nhắc nợ",
+          "hold": 3
+        }
+      ],
+      "presenter": {
+        "mode": "corner",
+        "side": "right"
+      }
+    },
+    {
+      "id": "tom-tat",
+      "type": "cutaway",
+      "kicker": "Tóm lại",
+      "title": "Giao việc cho AI, đúng cách",
+      "shot": 160,
+      "flow": [
+        "Chọn việc lặp lại",
+        "Viết rõ PDCA",
+        "Chạy thử, duyệt",
+        "Đủ 3 lượt mới tự động"
+      ],
+      "vo": "Tóm lại, giao việc cho AI không phải bấm một nút rồi phó mặc. Chọn một việc lặp lại, viết rõ kế hoạch, cho chạy thử, duyệt từng lượt. Đủ tin rồi mới để nó tự chạy."
+    },
+    {
+      "id": "cta",
+      "type": "cutaway",
+      "kicker": "Bắt đầu từ việc nhỏ",
+      "title": "Việc nào anh chị hay quên?",
+      "shot": 322,
+      "points": [
+        {
+          "text": "Nhắc công nợ",
+          "on": "bình luận"
+        },
+        {
+          "text": "Báo cáo cuối ngày",
+          "on": "bình luận"
+        },
+        {
+          "text": "Rà hợp đồng sắp hết hạn",
+          "on": "bình luận"
+        }
+      ],
+      "vo": "Anh chị đang hay quên việc lặp lại nào mỗi tuần? Để lại bình luận, mình sẽ làm video giao đúng việc đó cho AI."
+    }
+  ]
+}

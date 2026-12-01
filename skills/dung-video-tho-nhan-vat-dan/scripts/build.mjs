@@ -3,7 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { FACES, STAND, BUST, standing, bust } from "./presenter.mjs";
+import { execFileSync } from "node:child_process";
+import { FACES, STAND, BUST, standing, bust, pointTip } from "./presenter.mjs";
 
 const read = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 const project = read("project.json");
@@ -22,6 +23,13 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const css = (o) => Object.entries(o).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase())}:${typeof v === "number" ? n(v) + "px" : v}`).join(";");
 const box = ({ x, y, w, h }) => css({ left: x, top: y, width: w, height: h });
+// Nền tối hay sáng quyết định màu thẻ: thẻ kính mờ trên nền tối, thẻ trắng trên nền sáng.
+const hexRgb = (h) => { const c = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16)); };
+const hexA = (h, a) => `rgba(${hexRgb(h).join(",")},${a})`;
+const DARK = (([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45)(hexRgb(THEME.bg));
+const CARD = DARK ? "rgba(255,255,255,.07)" : "#fff";
+const CARD_LINE = DARK ? "rgba(255,255,255,.13)" : "rgba(15,20,36,.08)";
+const CARD_INK = DARK ? THEME.ink : "#111318";
 const SAMPLE = plan.labels?.sample ? `<div class="sample">${esc(plan.labels.sample)}</div>` : "";
 
 // ---------- Bố cục ----------
@@ -258,10 +266,11 @@ function playBeat(beat, info) {
     js += `tl.to("#${id}-body",{scale:0.4,opacity:0,duration:0.25,ease:"power2.in"},${n(D - 0.32)});`;
     if (info.mouth) js += mouthTweens(id, info.mouth, info.vo_start, D - info.vo_start);
   }
-  if (info.speed >= timeline.badge_from) {
-    html += `<div class="pill" id="${id}-fast" style="${css({ left: REST.x + REST.w - 330, top: REST.y + 28, width: 302 })}">${esc(LABEL_FAST)} x${Math.round(info.speed * 10) / 10}</div>`;
+  if (info.speed >= (plan.labels?.fastFrom ?? timeline.badge_from)) {
+    html += `<div class="pill" id="${id}-fast" style="${css({ left: REST.x + REST.w - 330, top: REST.y + (REST.h >= H ? 150 : 28), width: 302 })}">${esc(LABEL_FAST)} x${Math.round(info.speed * 10) / 10}</div>`;
   }
-  const capY = PORTRAIT ? REST.y + REST.h + 24 : H - 104;
+  // Video thô dọc lấp kín khung: phụ đề nằm trong hình, ở khoảng 70% chiều cao.
+  const capY = PORTRAIT ? (REST.y + REST.h + 24 > H - 160 ? H * 0.7 : REST.y + REST.h + 24) : H - 104;
   html += fx.over + captions(id, beat, info, capY);
   return { body: `<div class="stage" id="${id}-stage" data-layout-allow-overflow style="${box(REST)}"><div class="cam" id="${id}-cam">${mediaHTML(id, beat, info)}${fx.inCam}</div>${SAMPLE}</div>${html}`, js };
 }
@@ -273,7 +282,8 @@ function pauseBeat(beat, info) {
   const inner = stageBox(REST, p);
   const pose = beat.presenter?.pose || ((beat.fx || []).some((f) => f.point) ? "point" : "explain");
   const pres = presenterStand(id, { pose, side, feet: layout.feet, height: layout.height });
-  const hand = { x: pres.left + pres.w * (pres.flip ? 0.08 : 0.92), y: pres.top + layout.height * 0.29, stage: inner };
+  const tip = pointTip(WHO);
+  const hand = { x: pres.left + pres.w * (pres.flip ? 1 - tip.fx : tip.fx), y: pres.top + layout.height * tip.fy, stage: inner };
   const endAt = D - 0.72;
   const fx = effects(beat, info, REST, p.s, 0.65, inner, endAt, hand);
   const offX = side === "left" ? -pres.w - 40 : W - pres.left + 40;
@@ -297,26 +307,80 @@ function pauseBeat(beat, info) {
   };
 }
 
+// Nền sống cho cảnh riêng và thẻ chương: hai quầng màu trôi chậm + lưới chấm dịch dần, để khung không bao giờ đứng chết.
+function decor(id, D, { onAccent = false } = {}) {
+  const tint = onAccent ? "rgba(255,255,255,.22)" : hexA(THEME.accent, DARK ? 0.32 : 0.22);
+  const tint2 = onAccent ? "rgba(15,20,36,.16)" : hexA(THEME.accent2 || THEME.accent, DARK ? 0.2 : 0.14);
+  const html = `<div class="deco"><div class="glow" id="${id}-g1" style="left:-12%;top:-30%;background:radial-gradient(closest-side,${tint},transparent)"></div><div class="glow" id="${id}-g2" style="right:-14%;bottom:-38%;background:radial-gradient(closest-side,${tint2},transparent)"></div><div class="dots${onAccent ? " dots-on" : ""}" id="${id}-dots"></div></div>`;
+  const js = `tl.fromTo("#${id}-g1",{x:-50,y:-20},{x:70,y:40,duration:${n(D)},ease:"none"},0);`
+    + `tl.fromTo("#${id}-g2",{x:40,y:30},{x:-60,y:-30,duration:${n(D)},ease:"none"},0);`
+    + `tl.fromTo("#${id}-dots",{x:0,y:0},{x:${n(-Math.min(160, D * 9))},y:${n(-Math.min(70, D * 4))},duration:${n(D)},ease:"none"},0);`;
+  return { html, js };
+}
+
+// Ảnh tĩnh lấy thẳng từ video thô (giây `t`), để cảnh riêng vẫn cho thấy sản phẩm thật.
+function rawStill(t, width = 1280) {
+  const file = `assets/shots/raw-${String(Math.round(t * 10)).padStart(6, "0")}-${width}.jpg`;
+  if (!fs.existsSync(file)) {
+    fs.mkdirSync("assets/shots", { recursive: true });
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-ss", String(t), "-i", project.raw, "-frames:v", "1", "-vf", `scale=${width}:-2`, "-q:v", "3", file]);
+  }
+  return file;
+}
+
+// Khung trình duyệt chứa ảnh chụp sản phẩm, nghiêng nhẹ, nằm sau nhân vật.
+function shotCard(id, beat, side, D) {
+  const file = typeof beat.shot === "number" ? rawStill(beat.shot) : beat.shot;
+  if (!fs.existsSync(file)) throw new Error(`${id}: không thấy ảnh ${file}`);
+  const w = PORTRAIT ? W - 160 : 780;
+  const left = PORTRAIT ? 80 : side === "left" ? 110 : W - w - 120;
+  const top = PORTRAIT ? H * 0.5 : 210;
+  const rot = side === "left" ? 3 : -3;
+  const html = `<div class="shot" id="${id}-shot" style="${css({ left, top, width: w })};transform:rotate(${rot}deg)"><div class="shot-bar"><i></i><i></i><i></i></div><img id="${id}-shot-img" src="${esc(file)}" alt=""></div>`;
+  let js = info0(beat) ? "" : `tl.fromTo("#${id}-shot",{opacity:0,x:${side === "left" ? -90 : 90},rotation:${rot * -0.6}},{opacity:1,x:0,rotation:${rot},duration:0.75,ease:"power3.out"},0.08);`;
+  js += `tl.fromTo("#${id}-shot-img",{scale:1},{scale:1.06,duration:${n(D)},ease:"none"},0);`;
+  return { html, js };
+}
+const info0 = (beat) => beat.__start === 0;
+
 function cutawayBeat(beat, info) {
   const id = beat.id, D = info.duration, side = beat.presenter?.side || "right";
+  beat.__start = info.start;
   const items = beat.points || [];
   const pres = beat.presenter === false ? null
     : presenterStand(id, { pose: beat.presenter?.pose || "explain", side, feet: PORTRAIT ? { x: W / 2, y: H - 30 } : { x: side === "left" ? 300 : W - 300, y: H - 34 }, height: PORTRAIT ? H * 0.42 : H * 0.84 });
+  const shot = beat.shot != null ? shotCard(id, beat, side, D) : null;
   const area = PORTRAIT ? { x: 70, y: 150, w: W - 140, h: H * 0.5 }
+    : shot ? { x: side === "left" ? W - 960 : 90, y: 110, w: 870, h: H - 220 }
     : pres ? { x: side === "left" ? 620 : 100, y: 110, w: W - 720, h: H - 220 } : { x: 160, y: 110, w: W - 320, h: H - 220 };
-  let js = info.start === 0 ? "" : popIn(`#${id}-title`, 0.15); // khung đầu là ảnh xem trước, chữ phải có sẵn
+  const deco = decor(id, D);
+  const first = info.start === 0; // khung đầu là ảnh xem trước, chữ phải có sẵn
+  let js = deco.js + (shot ? shot.js : "");
+  if (!first) js += (beat.kicker ? popIn(`#${id}-kick`, 0.1) : "") + popIn(`#${id}-title`, 0.15) + `tl.fromTo("#${id}-bar",{width:0},{width:132,duration:0.55,ease:"power3.out"},0.4);`;
   if (pres) {
-    if (info.start !== 0) js += `tl.fromTo("#${id}-pres",{y:${n(H - pres.top)}},{y:0,duration:0.5,ease:"power3.out"},0.05);`;
+    if (!first) js += `tl.fromTo("#${id}-pres",{y:${n(H - pres.top)}},{y:0,duration:0.5,ease:"power3.out"},0.05);`;
     js += breathe(id, 0.6, D - 1);
     if (info.mouth) js += mouthTweens(id, info.mouth, info.vo_start, info.voice_len);
   }
   let list = "";
+  const times = [];
   items.forEach((p, i) => {
     const o = typeof p === "string" ? { text: p } : p;
     const t = o.on || o.at != null ? when(o, beat, info) : info.vo_start + ((info.voice_len || D) * (i + 0.15)) / items.length;
-    list += `<li id="${id}-pt${i}">${esc(o.text)}</li>`;
-    js += `tl.fromTo("#${id}-pt${i}",{opacity:0,x:-24},{opacity:1,x:0,duration:0.4,ease:"power3.out"},${n(t)});`;
+    times.push(t);
+    const m = String(o.text).match(/^(\d+)[.)]\s+(.*)$/);
+    const num = m ? m[1] : String(i + 1);
+    const text = m ? m[2] : o.text;
+    const thumb = o.shot != null ? `<img class="pt-shot" src="${esc(typeof o.shot === "number" ? rawStill(o.shot, 480) : o.shot)}" alt="">` : "";
+    list += `<li class="pt${thumb ? " pt-wide" : ""}" id="${id}-pt${i}"><b class="pt-n" id="${id}-pn${i}">${esc(num)}</b><span>${esc(text)}</span>${thumb}</li>`;
+    js += `tl.fromTo("#${id}-pt${i}",{opacity:0,x:-36,scale:0.96},{opacity:1,x:0,scale:1,duration:0.45,ease:"back.out(1.6)"},${n(t)});`;
+    js += `tl.fromTo("#${id}-pn${i}",{scale:0.4},{scale:1,duration:0.5,ease:"back.out(2.4)"},${n(t + 0.08)});`;
     sfxEvents.push({ t: info.start + t, k: "tick", v: 0.25 });
+  });
+  // Ý đang nói thì sáng viền, ý cũ lùi lại một chút: người xem biết đang ở đâu.
+  times.forEach((t, i) => {
+    js += `tl.to("#${id}-pt${i}",{borderColor:"${THEME.accent}",duration:0.3},${n(t)});`;
+    if (i > 0) js += `tl.to("#${id}-pt${i - 1}",{borderColor:"${CARD_LINE}",opacity:0.72,duration:0.3},${n(t)});`;
   });
   let img = "";
   if (beat.image) {
@@ -360,17 +424,24 @@ function cutawayBeat(beat, info) {
     extra += `<div class="cut-note" id="${id}-note">${esc(beat.note)}</div>`;
     js += popIn(`#${id}-note`, D * 0.55);
   }
-  const body = `<div class="cut" style="${box(area)}"><div class="cut-title" id="${id}-title">${esc(beat.title || "")}</div>${list ? `<ul class="cut-list">${list}</ul>` : ""}${extra}${img}</div>${pres ? pres.html : ""}${captions(id, beat, info, PORTRAIT ? H * 0.53 : H - 104)}`;
+  const head = `${beat.kicker ? `<div class="cut-kick" id="${id}-kick">${esc(beat.kicker)}</div>` : ""}<div class="cut-title" id="${id}-title">${esc(beat.title || "")}</div><div class="cut-bar" id="${id}-bar"${first ? ' style="width:132px"' : ""}></div>`;
+  const body = `${deco.html}${shot ? shot.html : ""}<div class="cut${shot && !PORTRAIT ? " cut-narrow" : ""}" style="${box(area)}"><div class="cut-head">${head}</div>${list ? `<ul class="cut-list">${list}</ul>` : ""}${extra}${img}</div>${pres ? pres.html : ""}${captions(id, beat, info, PORTRAIT ? H * 0.53 : H - 104)}`;
   return { body, js };
 }
 
 function chapterBeat(beat, info) {
-  const id = beat.id;
+  const id = beat.id, D = info.duration;
   sfxEvents.push({ t: info.start + 0.05, k: "chime", v: 0.16 });
+  const deco = decor(id, D, { onAccent: true });
+  const big = beat.kicker && /\d+/.test(beat.kicker) ? `<div class="chap-num" id="${id}-num">${esc(beat.kicker.match(/\d+/)[0])}</div>` : "";
+  let js = deco.js;
+  if (info.start !== 0) js += popIn(`#${id}-k`, 0.05) + popIn(`#${id}-t`, 0.14); // khung đầu là ảnh xem trước, chữ phải có sẵn
+  if (big) js += `tl.fromTo("#${id}-num",{opacity:0,scale:1.25,x:60},{opacity:1,scale:1,x:0,duration:0.8,ease:"power3.out"},0);` + `tl.to("#${id}-num",{x:-40,duration:${n(D)},ease:"none"},0.8);`;
+  js += `tl.fromTo("#${id}-chap",{scale:1},{scale:1.045,duration:${n(D)},ease:"none"},0);`;
   return {
     bg: THEME.accent,
-    body: `<div class="chap"><div class="chap-k" id="${id}-k">${esc(beat.kicker || "")}</div><div class="chap-t" id="${id}-t">${esc(beat.title || "")}</div></div>`,
-    js: info.start === 0 ? "" : popIn(`#${id}-k`, 0.05) + popIn(`#${id}-t`, 0.14), // khung đầu là ảnh xem trước, chữ phải có sẵn
+    body: `${deco.html}${big}<div class="chap" id="${id}-chap"><div class="chap-k" id="${id}-k">${esc(beat.kicker || "")}</div><div class="chap-t" id="${id}-t">${esc(beat.title || "")}</div></div>`,
+    js,
   };
 }
 
@@ -420,18 +491,37 @@ ${FONT_CSS}
 .pill i + i { margin-right: 8px; }
 .cap { position: absolute; left: 0; right: 0; text-align: center; font-size: ${PORTRAIT ? 44 : 38}px; font-weight: 700; line-height: 1.25; }
 .cap span { display: inline-block; max-width: ${W - 160}px; padding: 8px 24px; border-radius: 14px; background: rgba(15,20,36,.86); color: #fff; }
+.deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.glow { position: absolute; width: 62%; height: 120%; border-radius: 50%; }
+.dots { position: absolute; inset: -200px; background-image: radial-gradient(${DARK ? "rgba(255,255,255,.13)" : "rgba(15,20,36,.1)"} 2px, transparent 2.5px); background-size: 34px 34px; -webkit-mask-image: radial-gradient(ellipse at 30% 50%, #000 10%, transparent 75%); mask-image: radial-gradient(ellipse at 30% 50%, #000 10%, transparent 75%); }
+.dots-on { background-image: radial-gradient(rgba(255,255,255,.22) 2px, transparent 2.5px); -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 15%, transparent 80%); mask-image: radial-gradient(ellipse at 50% 50%, #000 15%, transparent 80%); }
+.shot { position: absolute; overflow: hidden; border-radius: 18px; background: #fff; border: 1px solid ${CARD_LINE}; box-shadow: 0 40px 100px rgba(0,0,0,${DARK ? ".5" : ".22"}), 0 0 0 10px ${hexA(THEME.accent, 0.12)}; transform-origin: 50% 50%; }
+.shot-bar { display: flex; gap: 9px; align-items: center; height: 38px; padding: 0 18px; background: #eef0f4; border-bottom: 1px solid #e1e4ea; }
+.shot-bar i { display: block; width: 13px; height: 13px; border-radius: 50%; background: #ff5f57; }
+.shot-bar i + i { background: #febc2e; } .shot-bar i + i + i { background: #28c840; }
+.shot img { display: block; width: 100%; transform-origin: 30% 20%; }
 .cut { position: absolute; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+.cut-head { display: flex; flex-direction: column; gap: 14px; }
+.cut-kick { align-self: flex-start; padding: 8px 18px; border-radius: 999px; background: ${hexA(THEME.accent, 0.16)}; color: ${THEME.accent}; font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .cut-title { font-size: ${PORTRAIT ? 76 : 72}px; line-height: 1.14; font-weight: 800; letter-spacing: -.02em; }
-.cut-list { list-style: none; display: grid; gap: 20px; margin: 0; padding: 0; font-size: ${PORTRAIT ? 44 : 40}px; font-weight: 500; line-height: 1.3; }
-.cut-list li { padding-left: 34px; border-left: 8px solid ${THEME.accent}; }
+.cut-narrow .cut-title { font-size: 60px; }
+.cut-narrow .node { min-height: 92px; padding: 12px 14px; font-size: 27px; gap: 10px; }
+.cut-narrow .node b { width: 38px; height: 38px; font-size: 24px; }
+.cut-bar { width: 0; height: 9px; border-radius: 5px; background: ${THEME.accent}; }
+.cut-list { list-style: none; display: grid; gap: 16px; margin: 0; padding: 0; font-size: ${PORTRAIT ? 42 : 36}px; font-weight: 600; line-height: 1.28; }
+.pt { display: flex; align-items: center; gap: 22px; padding: 18px 26px 18px 18px; border-radius: 22px; background: ${CARD}; border: 2px solid ${CARD_LINE}; color: ${CARD_INK}; box-shadow: 0 14px 34px rgba(0,0,0,${DARK ? ".22" : ".07"}); }
+.pt-n { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 16px; background: ${THEME.accent}; color: ${DARK ? THEME.bg : "#fff"}; font-size: 30px; font-weight: 800; }
+.pt span { flex: 1; }
+.pt-shot { flex: none; width: 210px; height: 118px; object-fit: cover; object-position: 55% 30%; border-radius: 12px; border: 1px solid ${CARD_LINE}; }
 .cut-img { display: block; max-width: 100%; max-height: 52%; align-self: flex-start; border-radius: 22px; box-shadow: 0 24px 70px rgba(15,20,36,.24); }
 .flow { display: grid; grid-template-columns: repeat(${PORTRAIT ? 2 : 3}, 1fr); gap: 18px; }
-.node { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 16px 20px; border-radius: 18px; background: #fff; box-shadow: 0 10px 30px rgba(15,20,36,.08); font-size: 32px; font-weight: 700; line-height: 1.2; }
-.node b { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: ${THEME.accent}; color: #fff; font-size: 28px; }
+.node { display: flex; align-items: center; gap: 14px; min-height: 104px; padding: 16px 20px; border-radius: 18px; background: ${CARD}; border: 2px solid ${CARD_LINE}; color: ${CARD_INK}; box-shadow: 0 10px 30px rgba(0,0,0,${DARK ? ".22" : ".08"}); font-size: 32px; font-weight: 700; line-height: 1.2; }
+.node b { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: ${THEME.accent}; color: ${DARK ? THEME.bg : "#fff"}; font-size: 28px; }
 .big { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; font-size: ${PORTRAIT ? 60 : 68}px; font-weight: 800; letter-spacing: -.02em; }
 .big div:last-child { width: 100%; color: ${THEME.accent}; font-size: ${PORTRAIT ? 80 : 92}px; }
 .cmp { display: grid; grid-template-columns: repeat(${PORTRAIT ? 1 : 2}, 1fr); gap: 22px; }
-.cmp-card { padding: 28px 30px; border-radius: 22px; background: #fff; box-shadow: 0 10px 30px rgba(15,20,36,.08); }
+.chap-num { position: absolute; right: 90px; bottom: -70px; font-size: 600px; line-height: 1; font-weight: 800; color: rgba(255,255,255,.2); letter-spacing: -.05em; }
+.cmp-card { padding: 28px 30px; border-radius: 22px; background: ${CARD}; border: 2px solid ${CARD_LINE}; color: ${CARD_INK}; box-shadow: 0 10px 30px rgba(15,20,36,.08); }
 .cmp-card:last-child { background: ${THEME.accent}; color: #fff; }
 .cmp-card b { display: block; margin-bottom: 14px; font-size: 40px; font-weight: 800; }
 .cmp-card ul { list-style: none; display: grid; gap: 12px; margin: 0; padding: 0; font-size: 32px; font-weight: 500; line-height: 1.3; }
