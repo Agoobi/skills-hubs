@@ -1,0 +1,8 @@
+{
+  "name": "bizclaw-video-rec",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "playwright": "1.65.0"
+  }
+}

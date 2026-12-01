@@ -1,0 +1,42 @@
+{
+  "github_repo": "Agoobi/9bizclaw",
+  "branch": "main",
+  "run": {
+    "mode": "local",
+    "local_dir": "~/bizclaw-video",
+    "ssh_host": "",
+    "remote_dir": "~/bizclaw-video",
+    "port": 3210,
+    "reset_cmd": ""
+  },
+  "login_email": "demo@hoatuoisaigon.vn",
+  "voice": "vieneu:Chí Khang",
+  "vieneu": {
+    "api_key": ""
+  },
+  "presenter": {
+    "name": "Khang",
+    "outfit": "suit",
+    "hair": "FlatTop",
+    "beard": "FullMedium",
+    "accessory": "",
+    "skin": "#E3B08A",
+    "hairColor": "#15110E",
+    "suit": "#1E2638",
+    "tie": "#8E1B2B",
+    "shirt": "#FFFFFF",
+    "shoes": "#15120F",
+    "pants": "#1E2638",
+    "top": "#1E2638"
+  },
+  "theme": {
+    "accent": "#2563FF",
+    "bg": "#F4F6FB",
+    "ink": "#121826"
+  },
+  "music": {
+    "file": "",
+    "volume": 0.06,
+    "credit": ""
+  }
+}

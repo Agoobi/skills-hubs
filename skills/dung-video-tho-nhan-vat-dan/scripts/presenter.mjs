@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
+import { suitStanding, suitBust, SUIT_POINT_TIP } from "./suit.mjs";
 
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const load = (name) => import(pathToFileURL(require.resolve(name)).href);
@@ -53,6 +54,11 @@ export const STAND = { x: 0, y: -720, w: 1645, h: 3250 };
 export const POSES = { explain: "ShirtColorPants", point: "PointingFingerColorPants", calm: "RestingColorPants", think: "CrossArmColorPants" };
 
 export function standing(pose, who, cls) {
+  if (who.outfit === "suit") {
+    const nk = { x: 746, y: 0 }, k = 1.2, w = 144;
+    const tx = nk.x + w / 2 - 72 - NECK_EFFIGY.x * k, ty = nk.y + 120 - NECK_EFFIGY.y * k;
+    return `${suitStanding(pose, who)}<g transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) scale(${k})">${head(who, cls)}</g>`;
+  }
   const name = POSES[pose] || POSES.explain;
   const body = part("body/standing/" + name, {
     skinColor: who.skin, outlineColor: OUT, pantsColor: who.pants, shoesColor: "#FFFFFF",
@@ -67,6 +73,13 @@ export function standing(pose, who, cls) {
 export const BUST = { x: 285, y: 175, w: 600, h: 600 };
 
 export function bust(who, cls) {
+  if (who.outfit === "suit") return `${suitBust(who)}<g transform="translate(124 70) scale(0.78)">${head(who, cls)}</g>`;
   const b = part("body/effigy/Explaining", { skinColor: who.skin, outlineColor: OUT, topColor: who.top });
   return `<g transform="translate(147 639)">${b}</g><g transform="translate(0 30)">${head(who, cls)}</g>`;
+}
+
+// Vị trí đầu ngón tay chỉ, tính theo tỉ lệ khung đứng (0..1), để build.mjs vẽ đường chỉ.
+export function pointTip(who) {
+  if (who.outfit === "suit") return { fx: (SUIT_POINT_TIP.x - STAND.x) / STAND.w, fy: (SUIT_POINT_TIP.y - STAND.y) / STAND.h };
+  return { fx: 0.92, fy: 0.29 };
 }
