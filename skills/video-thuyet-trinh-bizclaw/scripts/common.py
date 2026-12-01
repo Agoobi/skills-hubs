@@ -19,6 +19,32 @@ def load_settings() -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def deploy_key() -> tuple[str, str]:
+    """(nội dung khoá riêng, nguồn). BIZCLAW_DEPLOY_KEY là đường dẫn tới file khoá, hoặc chính nội dung khoá."""
+    raw = os.environ.get("BIZCLAW_DEPLOY_KEY", "").strip()
+    if not raw:
+        default = Path.home() / ".ssh" / "bizclaw_video_deploy"
+        if default.exists():
+            return default.read_text(encoding="utf-8"), str(default)
+        return "", ""
+    if raw.startswith("-----BEGIN"):
+        return raw.replace("\\n", "\n").strip() + "\n", "BIZCLAW_DEPLOY_KEY"
+    path = Path(raw).expanduser()
+    if path.exists():
+        return path.read_text(encoding="utf-8"), f"BIZCLAW_DEPLOY_KEY ({path})"
+    return "", ""
+
+
+def git_ssh_env(key: str) -> tuple[dict, Path]:
+    """Ghi khoá ra file tạm quyền 600, trả biến môi trường cho git. Gọi xong nhớ xoá file."""
+    TMP.mkdir(exist_ok=True)
+    path = TMP / ".deploy-key"
+    path.write_text(key.replace("\r\n", "\n"), encoding="utf-8", newline="\n")  # CRLF làm ssh báo "error in libcrypto"
+    os.chmod(path, 0o600)
+    cmd = f'ssh -i "{path.as_posix()}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes'
+    return {**os.environ, "GIT_SSH_COMMAND": cmd}, path
+
+
 def github_token() -> tuple[str, str]:
     """(token, nguồn). Ưu tiên GITHUB_TOKEN, rồi GH_TOKEN, rồi `gh auth token`."""
     for name in ("GITHUB_TOKEN", "GH_TOKEN"):

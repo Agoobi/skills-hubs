@@ -6,7 +6,7 @@
 #   bash bizclaw.sh reset   xoá sạch dữ liệu, migrate + seed lại, khởi động lại (trước mỗi lần quay)
 #   bash bizclaw.sh start | stop | status
 #
-# Biến vào: BZ_DIR BZ_REPO BZ_BRANCH BZ_PORT BZ_EMAIL BZ_TOKEN (chỉ cho up)
+# Biến vào: BZ_DIR BZ_REPO BZ_BRANCH BZ_PORT BZ_EMAIL, và BZ_SSH_KEY (deploy key) hoặc BZ_TOKEN (chỉ cho up)
 # Postgres/Redis chạy bằng docker compose riêng (project bizclaw-video, cổng 55432/56379) để không đụng DB có sẵn trên máy.
 set -euo pipefail
 
@@ -20,20 +20,30 @@ PNPM=(pnpm); command -v pnpm >/dev/null 2>&1 || PNPM=(corepack pnpm)
 say() { printf '>> %s\n' "$*"; }
 
 pull() {
-  local auth
-  auth=$(printf 'x-access-token:%s' "${BZ_TOKEN:?thiếu key GitHub}" | base64 | tr -d '\n')
-  # Key chỉ nằm trong biến môi trường của lệnh git, không ghi vào .git/config, không hiện trên dòng lệnh.
-  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+  local url keyfile=""
+  if [ -n "${BZ_SSH_KEY:-}" ]; then
+    # Deploy key chỉ đọc: ghi ra file tạm quyền 600, xoá ngay sau khi kéo xong.
+    keyfile=$(mktemp); chmod 600 "$keyfile"; printf '%s\n' "$BZ_SSH_KEY" > "$keyfile"
+    export GIT_SSH_COMMAND="ssh -i $keyfile -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+    url="git@github.com:$BZ_REPO.git"; say "dùng deploy key"
+  else
+    local auth
+    auth=$(printf 'x-access-token:%s' "${BZ_TOKEN:?thiếu key GitHub (deploy key hoặc token)}" | base64 | tr -d '\n')
+    # Token chỉ nằm trong biến môi trường của lệnh git, không ghi vào .git/config, không hiện trên dòng lệnh.
+    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+    url="https://github.com/$BZ_REPO.git"; say "dùng token GitHub"
+  fi
   if [ -d "$DIR/.git" ]; then
     say "cập nhật source $BZ_REPO@$BZ_BRANCH"
-    git -C "$DIR" fetch --depth 1 origin "$BZ_BRANCH" -q
+    git -C "$DIR" fetch --depth 1 "$url" "$BZ_BRANCH" -q
     git -C "$DIR" reset --hard FETCH_HEAD -q
   else
     say "kéo source $BZ_REPO@$BZ_BRANCH"
     mkdir -p "$(dirname "$DIR")"
-    git clone --depth 1 -b "$BZ_BRANCH" "https://github.com/$BZ_REPO.git" "$DIR" -q
+    git clone --depth 1 -b "$BZ_BRANCH" "$url" "$DIR" -q
   fi
-  unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+  [ -n "$keyfile" ] && rm -f "$keyfile"
+  unset GIT_SSH_COMMAND GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
   git -C "$DIR" log --oneline -1
 }
 
