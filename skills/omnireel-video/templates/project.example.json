@@ -1,0 +1,189 @@
+{
+  "id": "01-thoi-trang-may-studio",
+  "aspect_ratio": "9:16",
+  "anchor_prompt": "Vietnamese woman, 27, long straight black hair, natural makeup, slim, standing in a bright minimalist apartment with a white wardrobe and arched window, soft morning light, full body, 9:16, photorealistic fashion catalog photo, wearing a simple light cream cotton t-shirt and light jeans, centered static full-length framing, no text",
+  "lock_prefix": "Same exact Vietnamese woman from the reference image, exact same face, long straight black hair, slim build, standing in the exact same bright minimalist apartment with the white wardrobe on the left, arched window with linen curtains on the right, light wood floor and woven rug, exact same soft morning sunlight and static centered full-body camera framing, photorealistic fashion catalog photography, no text, ",
+  "default_transition": ["smoothleft", 0.22],
+  "grades": {
+    "hook": "eq=contrast=1.02:brightness=0.00:saturation=0.95",
+    "main": "eq=contrast=1.03:brightness=0.01:saturation=1.04,colorbalance=rs=0.02:gs=0.01:bs=-0.02"
+  },
+  "audio": {
+    "voice_raw": "audio/voice_raw.mp3",
+    "bgm": "audio/bgm_767_lofi05.mp3",
+    "bgm_start": 10.0,
+    "bgm_vol": 0.14,
+    "tempo": 1.07,
+    "gap": 0.20,
+    "lead_in": 0.18,
+    "cta_hold": 1.75,
+    "min_gap_detect": 0.44,
+    "sfx": []
+  },
+  "shots": [
+    {
+      "id": "01_hook",
+      "scene": 1,
+      "kind": "video",
+      "gen_duration": 5,
+      "grade": "hook",
+      "keyframe_prompt": "wearing cream cotton t-shirt and light blue jeans beside the slightly open white wardrobe, one hand thoughtfully on chin wondering what to wear",
+      "video_prompt": "Animate this exact photo smoothly: the woman tilts her head thoughtfully and gently touches a hanger inside the open white wardrobe, static locked tripod camera, soft morning light, no text"
+    },
+    {
+      "id": "02_mon_silk",
+      "scene": 2,
+      "kind": "video",
+      "gen_duration": 5,
+      "transition_in": ["smoothleft", 0.22],
+      "keyframe_prompt": "now wearing a pearl-white silk blouse tucked into tailored beige wide-leg trousers and cream heels, gentle warm smile looking at camera",
+      "video_prompt": "Animate this exact photo smoothly: slow graceful clockwise half-turn showing fluid silk drape, warm smile back to camera, static locked tripod camera, same room and light, no text"
+    },
+    {
+      "id": "03_tue_blazer",
+      "scene": 3,
+      "kind": "video",
+      "gen_duration": 5,
+      "transition_in": ["smoothleft", 0.22],
+      "keyframe_prompt": "now wearing a tailored warm beige blazer over ivory camisole and beige office trousers, poised confident smile stepping gently forward",
+      "video_prompt": "Animate this exact photo smoothly: two poised confident slow steps toward camera lightly smoothing her blazer lapel, static locked tripod camera, no text"
+    },
+    {
+      "id": "04a_wed_olive",
+      "scene": 4,
+      "weight": 1,
+      "kind": "video",
+      "gen_duration": 4,
+      "transition_in": ["smoothleft", 0.20],
+      "keyframe_prompt": "now wearing a chic olive-moss green minimalist linen midi shift dress and cream mules, relaxed warm smile",
+      "video_prompt": "Animate this exact photo smoothly: subtle graceful sway brushing one hand softly down the airy linen skirt, static tripod camera, no text"
+    },
+    {
+      "id": "04b_thu_black",
+      "scene": 4,
+      "weight": 1,
+      "kind": "video",
+      "gen_duration": 4,
+      "transition_in": ["dissolve", 0.16],
+      "keyframe_prompt": "now wearing a sleek minimalist matte-black midi shift dress and nude pointed flats, refined poised smile",
+      "video_prompt": "Animate this exact photo smoothly: gentle elegant quarter-turn with calm poised smile, static tripod camera, no text"
+    },
+    {
+      "id": "05_fri_floral",
+      "scene": 5,
+      "kind": "video",
+      "gen_duration": 5,
+      "transition_in": ["smoothleft", 0.22],
+      "keyframe_prompt": "now wearing a cream fine-knit top and flowing cream-and-amber small floral midi skirt, bright joyful smile",
+      "video_prompt": "Animate this exact photo smoothly: joyful smooth graceful spin making floral skirt flare and long black hair float softly in morning sun, static tripod camera, no text"
+    },
+    {
+      "id": "06_rack_all5",
+      "scene": 6,
+      "kind": "video",
+      "gen_duration": 6,
+      "transition_in": ["fade", 0.24],
+      "keyframe_prompt": "wearing pearl-white silk blouse and beige trousers standing happily beside a minimalist brushed-gold clothing rack displaying all five coordinated office outfits",
+      "video_prompt": "Animate this exact photo smoothly: lightly gliding fingertips across the five hanging garments on the gold rack then turning to smile warmly at camera, static tripod camera, no text"
+    },
+    {
+      "id": "07_cta_portrait",
+      "scene": 7,
+      "kind": "image",
+      "no_lock_prefix": true,
+      "transition_in": ["fade", 0.30],
+      "zoom_start": 1.05,
+      "zoom_end": 1.12,
+      "focus_y": 0.34,
+      "keyframe_prompt": "Same exact Vietnamese woman from the reference image, waist-up medium portrait in the exact same sunlit minimalist apartment with arched window softly blurred behind her, wearing the pearl-white silk blouse, genuine warm smile directly at camera, 9:16, no text"
+    }
+  ],
+  "beats": [
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Sáng nào cũng đứng trước tủ," }] },
+        { "w": 4, "segs": [{ "t": "mặc gì đây?", "kw": true }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Thứ Hai, " }, { "t": "sơ mi lụa", "kw": true }, { "t": "," }] },
+        { "w": 5, "segs": [{ "t": "gọn mà vẫn mềm." }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 4, "segs": [{ "t": "Thứ Ba họp khách," }] },
+        { "w": 4, "segs": [{ "t": "blazer", "kw": true }, { "t": " là đủ." }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Thứ Tư, Năm, " }, { "t": "đầm suông", "kw": true }, { "t": "," }] },
+        { "w": 5, "segs": [{ "t": "thoải mái cả ngày." }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Thứ Sáu tan làm đi chơi," }] },
+        { "w": 5, "segs": [{ "t": "khỏi về thay đồ.", "kw": true }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Đủ size từ " }, { "t": "S tới XXL", "kw": true }, { "t": "," }] },
+        { "w": 5, "segs": [{ "t": "đổi size miễn phí", "kw": true }, { "t": " 7 ngày." }] }
+      ]
+    },
+    {
+      "captions": [
+        { "w": 5, "segs": [{ "t": "Nhắn tin, " }, { "t": "Mây", "kw": true }, { "t": " tư vấn size" }] },
+        { "w": 5, "segs": [{ "t": "theo số đo của bạn." }] }
+      ]
+    }
+  ],
+  "overlay": {
+    "hook_title": "5 ngày đi làm · 5 bộ đồ",
+    "progress_prefix": "Ngày",
+    "progress_total": 5,
+    "layout": {
+      "stepTagTop": 1052,
+      "captionTop": 1165,
+      "offerTop": 880,
+      "ctaTop": 1045,
+      "railTop": 1326
+    },
+    "theme": {
+      "brandShort": "MÂY STUDIO",
+      "scrimTop": "rgba(28, 18, 12, 0.56)",
+      "scrimMid": "rgba(28, 18, 12, 0.34)",
+      "scrimBottom": "rgba(22, 14, 10, 0.78)",
+      "scrimOffer": "rgba(26, 17, 12, 0.62)",
+      "vars": {
+        "--accent-bright": "#F4CD7E",
+        "--accent-glow": "rgba(200, 155, 84, 0.52)",
+        "--tag-font": "'Cambria', 'Times New Roman', serif",
+        "--tag-style": "italic",
+        "--logo-font": "'Cambria', 'Times New Roman', serif"
+      }
+    },
+    "mid_steps": [
+      { "scene": 2, "stepNum": 1, "tag": "Sơ mi lụa", "chip": "S – XXL" },
+      { "scene": 3, "stepNum": 2, "tag": "Blazer be", "chip": "Form chuẩn" },
+      { "scene": 4, "frac_start": 0, "frac_end": 0.5, "stepNum": 3, "tag": "Đầm xanh rêu", "chip": "Linen mát" },
+      { "scene": 4, "frac_start": 0.5, "frac_end": 1, "stepNum": 4, "tag": "Đầm đen tối giản", "chip": "Tôn dáng" },
+      { "scene": 5, "stepNum": 5, "tag": "Váy hoa nhí", "chip": "Đi làm · Đi chơi" }
+    ],
+    "offer": {
+      "topTag": "Ưu đãi đặc biệt",
+      "eyebrow": "Ưu đãi Mây Studio",
+      "headline": "Đổi size miễn phí 7 ngày",
+      "chip": "Đủ size S → XXL"
+    },
+    "cta": {
+      "logo": "Mây Studio",
+      "sub": "Thời trang công sở tinh giản",
+      "button": "Nhắn tin tư vấn size"
+    }
+  }
+}

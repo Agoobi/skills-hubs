@@ -308,6 +308,23 @@
       "agents": ["claude"],
       "requires": { "toolsets": ["terminal"], "env": [] },
       "featured": false
+    },
+    {
+      "id": "omnireel-video",
+      "path": "skills/omnireel-video",
+      "name": "Bot Video OmniReel 9:16 Borderless",
+      "summary": "Video dọc 9:16 liền mạch qua Muse API (anchor → I2I → I2V), giọng VieNeu một mạch, đồ họa borderless không card slop",
+      "category": "marketing",
+      "icon": "clapperboard",
+      "tags": ["video", "omnireel", "9x16", "muse-api", "vieneu", "borderless", "reels"],
+      "version": "1.0.0",
+      "agents": ["claude", "hermes"],
+      "requires": {
+        "toolsets": ["terminal"],
+        "env": ["MUSE_API_BASE", "MUSE_API_KEY"],
+        "skills": ["safe-zone-chu-9x16"]
+      },
+      "featured": false
     }
   ]
 }
