@@ -60,20 +60,21 @@ hermes config set image_gen.provider openrouter >/dev/null
 hermes config set image_gen.model "$IMAGE_MODEL" >/dev/null
 echo "  Model chat: $CHAT_MODEL | Model anh: $IMAGE_MODEL"
 
-# --- Cach nhan tin Telegram: mac dinh vua lam vua nhan (tin giua chung + cong cu dang dung); TELEGRAM_QUIET=1 = chi 1 tin ket qua ---
+# --- Cach nhan tin Telegram: mac dinh vua lam vua nhan (tin giua chung); TELEGRAM_QUIET=1 = chi 1 tin ket qua ---
 if [ "$HAS_TG" = "1" ]; then
   SOUL="$HOME/.hermes/SOUL.md"; touch "$SOUL"
   # Go cau dan "lam xong moi nhan mot lan" cua lan cai truoc (dong danh dau + dong ngay sau), che do im lang thi ghi lai ben duoi.
   sed -i '/<!-- MOC-IM-LANG -->/,+1d' "$SOUL"
   if [ "${TELEGRAM_QUIET:-0}" = "1" ]; then
-    TG_KV="tool_progress=off interim_assistant_messages=false cleanup_progress=true"
+    INTERIM=false
     printf '\n\n<!-- MOC-IM-LANG -->\nTrên Telegram: làm xong rồi mới nhắn một lần. Không nhắn từng bước, không kể quá trình suy nghĩ, không báo "đang làm". Việc dài thì cứ làm, hệ thống tự hiện trạng thái chờ.\n' >>"$SOUL"
     echo "  Telegram: che do yen lang (1 tin ket qua, tien do gom 1 bong bong tu xoa)"
   else
-    TG_KV="tool_progress=all interim_assistant_messages=true cleanup_progress=false"
-    echo "  Telegram: vua lam vua nhan (tin giua chung + cong cu dang dung)"
+    INTERIM=true
+    echo "  Telegram: vua lam vua nhan (tin giua chung)"
   fi
-  for kv in $TG_KV show_reasoning=false busy_ack_detail=false suppress_warning_notifications=true long_running_notifications=true; do
+  for kv in tool_progress=off interim_assistant_messages=$INTERIM show_reasoning=false busy_ack_detail=false \
+            suppress_warning_notifications=true cleanup_progress=true long_running_notifications=true; do
     hermes config set "display.platforms.telegram.${kv%%=*}" "${kv#*=}" >/dev/null
   done
 fi
