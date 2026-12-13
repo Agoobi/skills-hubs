@@ -25,7 +25,7 @@ CHAT_MODEL="${CHAT_MODEL:-deepseek/deepseek-v4.1-flash}"
 IMAGE_MODEL="${IMAGE_MODEL:-google/gemini-3.1-flash-lite-image}"
 SKILLS="${SKILLS:-chay-quang-cao-facebook}"
 OPENWEBUI="${OPENWEBUI:-1}"          # 1 = cai Open WebUI (HTTPS qua sslip.io); 0 = bo qua
-TELEGRAM_QUIET="${TELEGRAM_QUIET:-1}" # 1 = bot Telegram chi gui 1 tin ket qua, khong nhan tung buoc
+TELEGRAM_QUIET="${TELEGRAM_QUIET:-0}" # 0 = vua lam vua nhan (tin giua chung + cong cu); 1 = chi gui 1 tin ket qua
 ZALO="${ZALO:-0}"                     # 1 = gan Zalo ca nhan (nick phu) qua hermes-zalo-plugin
 REQ="VPS_HOST OPENROUTER_API_KEY"; [ "$ZALO" = "1" ] || REQ="$REQ TELEGRAM_BOT_TOKEN"
 for v in $REQ; do

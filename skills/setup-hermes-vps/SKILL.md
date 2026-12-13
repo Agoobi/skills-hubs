@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
-description: Cài Hermes lên VPS khách: Telegram (yên lặng) và/hoặc Zalo cá nhân (nick phụ, quét QR), OpenRouter, Zernio, Open WebUI.
-version: 0.3.2
+description: Cài Hermes lên VPS khách: Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), OpenRouter, Zernio, Open WebUI.
+version: 0.4.0
 author: Agoobi
 license: MIT
 metadata:
@@ -12,7 +12,7 @@ metadata:
 
 # setup-hermes-vps
 
-Bàn giao một con bot Hermes cho khách trên VPS riêng của khách, chỉ bằng một lệnh: cài SSH key → cài Hermes Agent → model qua OpenRouter (chat + tạo ảnh) → bot Telegram chạy nền 24/7 chỉ cho đúng người dùng → bot chỉ gửi **một tin kết quả**, không nhắn từng bước khi đang think → cài skill từ hub (mặc định `chay-quang-cao-facebook` qua Zernio) → (tuỳ chọn `ZALO=1`) gắn **Zalo cá nhân** của khách (nick phụ) qua `hermes-zalo-plugin`, gửi QR cho người dùng quét → cài **Open WebUI** có HTTPS tại `https://<ip-gạch-ngang>.sslip.io` → kiểm tra thật rồi báo kết quả.
+Bàn giao một con bot Hermes cho khách trên VPS riêng của khách, chỉ bằng một lệnh: cài SSH key → cài Hermes Agent → model qua OpenRouter (chat + tạo ảnh) → bot Telegram chạy nền 24/7 chỉ cho đúng người dùng → bot **vừa làm vừa nhắn** (tin giữa chừng và công cụ đang dùng), có thể đổi sang chỉ gửi một tin kết quả → cài skill từ hub (mặc định `chay-quang-cao-facebook` qua Zernio) → (tuỳ chọn `ZALO=1`) gắn **Zalo cá nhân** của khách (nick phụ) qua `hermes-zalo-plugin`, gửi QR cho người dùng quét → cài **Open WebUI** có HTTPS tại `https://<ip-gạch-ngang>.sslip.io` → kiểm tra thật rồi báo kết quả.
 
 Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "bàn giao bot", đưa IP VPS + key, "setup zalo cá nhân", "khách có nick phụ Zalo", hoặc muốn thêm/bớt Telegram ID / uid Zalo, đổi model, cập nhật skill trên một VPS đã cài.
 
@@ -42,7 +42,7 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `SKILLS` | không | mặc định `chay-quang-cao-facebook`; id skill trong `manifest.json`, cách nhau dấu phẩy |
 | `OPENWEBUI` | không | mặc định `1`: cài Open WebUI. `0` để bỏ qua |
 | `OPENWEBUI_DOMAIN` | không | mặc định `<ip-gạch-ngang>.sslip.io` (vd `151-246-182-155.sslip.io`). Đặt tên miền riêng nếu đã trỏ DNS |
-| `TELEGRAM_QUIET` | không | mặc định `1`: bot Telegram chỉ gửi 1 tin kết quả. `0` để về mặc định của Hermes |
+| `TELEGRAM_QUIET` | không | mặc định `0`: bot vừa làm vừa nhắn (tin giữa chừng + công cụ đang dùng). `1`: im lặng, làm xong mới gửi 1 tin kết quả |
 | `ZALO` | không | `1` = gắn Zalo cá nhân (nick phụ của khách). Mặc định `0` |
 | `CUSTOMER_ZALO_PHONES` | không | SĐT Zalo của người được nhắn bot (khách, người vận hành), cách nhau dấu phẩy. Script tra uid qua chính nick phụ sau khi đăng nhập. SĐT người vận hành nằm sẵn trong `DEFAULT_ZALO_PHONES` (`scripts/setup.sh`) |
 | `CUSTOMER_ZALO_IDS` | không | uid Zalo, **chỉ** khi lấy từ log của chính VPS này (chạy lại setup). Không chép từ VPS khác |
@@ -103,7 +103,7 @@ Không chạy `hermes-zalo-plugin setup` (không cờ) bằng tay: nó chạy `l
 - **Thêm người được nhắn bot Zalo:** nhờ họ nhắn (hoặc @tag nick phụ trong nhóm) một tin, rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env` để liệt kê người vừa nhắn (tên, uid, đã được nhắn chưa), rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env <uid>` để thêm và restart gateway. Plugin bỏ qua người lạ **im lặng**, log không có `Unauthorized`, nên "bot không trả lời" thì việc đầu tiên là chạy lệnh liệt kê. Tin gửi trước khi được thêm không được xử lý lại, người đó phải nhắn lại.
 - **Zalo mất đăng nhập** (`curl -s 127.0.0.1:8787/health` có `loggedIn:false`): chạy lại bước 3 với `ZALO=1`, script tự thử cookie cũ, không được thì gửi QR mới. Lý do rớt: `tail ~/.hermes-zalo/bridge.log`.
 - **Ai đã nhắn bot:** `ssh <vps> 'grep -h "inbound message: platform=telegram" ~/.hermes/logs/gateway.log* | tail -20; grep -h "Blocked unauthorized" ~/.hermes/logs/gateway.log* | tail'`. Người bị chặn trước khi được thêm phải nhắn lại.
-- **Bot nhắn quá nhiều khi đang think:** đã tắt sẵn (`TELEGRAM_QUIET=1`: tắt tin giữa chừng, nhật ký tool, lý luận; tiến độ gom thành 1 bong bóng "⏳ Working" tự xoá khi xong; `SOUL.md` dặn nhắn một lần). Muốn xem lại: `ssh <vps> 'hermes config show | grep -A10 telegram'`. Muốn bật lại tin giữa chừng cho một VPS: `hermes config set display.platforms.telegram.interim_assistant_messages true` rồi `systemctl --user restart hermes-gateway`.
+- **Đổi cách bot nhắn tin:** mặc định (`TELEGRAM_QUIET=0`) bot vừa làm vừa nhắn: tin giữa chừng và bong bóng ghi công cụ đang dùng. Khách muốn yên lặng thì đặt `TELEGRAM_QUIET=1` trong file env rồi chạy lại bước 3 (chỉ 1 tin kết quả, `SOUL.md` có thêm câu dặn nhắn một lần). Đổi về `0` và chạy lại thì script tự gỡ câu dặn đó. File env cũ đang ghi `TELEGRAM_QUIET=1` nên vẫn im lặng cho tới khi sửa. Đổi xong gửi `/new` cho bot để cuộc trò chuyện mới dùng lời dặn mới. Đừng đặt `tool_progress verbose`: nó in nguyên tham số lệnh ra chat của khách.
 - **Open WebUI không mở / HTTPS lỗi:** `ssh <vps> 'docker logs --tail 30 open-webui; docker logs --tail 30 caddy'`. Cổng 80/443 phải mở ở firewall nhà cung cấp VPS (Let's Encrypt cần).
 - **Bot không trả lời:** `ssh <vps> 'systemctl --user status hermes-gateway; tail -30 ~/.hermes/logs/gateway.log'`. Xem `references/xu-ly-loi.md`.
 
