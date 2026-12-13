@@ -27,11 +27,11 @@
       "id": "viet-bai-facebook-fanpage",
       "path": "skills/viet-bai-facebook-fanpage",
       "name": "Bot Viết bài Fanpage",
-      "summary": "Viết bài nhiều bước duyệt, tạo draft Zernio, quản lý nhiều page",
+      "summary": "Viết bài nhiều bước duyệt, lưu nháp, lên lịch hoặc đăng ngay qua Zernio, quản lý nhiều page",
       "category": "marketing",
       "icon": "facebook",
       "tags": ["fanpage", "facebook", "zernio"],
-      "version": "0.2.0",
+      "version": "0.3.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["web", "terminal"], "env": ["ZERNIO_API_KEY"] },
       "featured": true

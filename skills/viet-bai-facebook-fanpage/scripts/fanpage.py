@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Cong cu cho skill viet-bai-facebook-fanpage. Chi dung thu vien chuan.
 
-Lenh: pages | sync-accounts | search-images | download | upload | check | validate | draft | update | schedule | status
-KHONG co lenh publish ngay: bai luon dung o draft (hoac scheduled khi user da duyet ro rang).
+Lenh: pages | sync-accounts | search-images | download | upload | check | validate | draft | update | schedule | publish | status
+Mac dinh bai dung o draft. schedule/publish chi chay khi user da duyet ro rang (--i-have-user-approval);
+publish khong co co nay thi chi in loi nhac kem noi dung bai, khong dang.
 Ket qua in ra JSON de agent doc.
 """
 import argparse, json, mimetypes, os, sys, urllib.parse, urllib.request, urllib.error, unicodedata, uuid
@@ -64,8 +65,8 @@ def http(method, url, headers=None, body=None, raw=False):
             return r.status, (json.loads(txt) if txt else {})
     except urllib.error.HTTPError as e:
         die(f"HTTP {e.code} {url.split('?')[0]}: {e.read().decode(errors='replace')[:500]}")
-    except urllib.error.URLError as e:
-        die(f"Loi mang {url.split('?')[0]}: {e.reason}")
+    except OSError as e:  # gom URLError, het gio cho, mat ket noi
+        die(f"Loi mang {url.split('?')[0]}: {getattr(e, 'reason', e)}")
 
 
 def zapi(cfg, method, path, body=None, headers=None):
@@ -215,7 +216,9 @@ def cmd_draft(a):
     cfg = load()
     # isDraft: true thang publishNow va scheduledFor -> post chi duoc luu, khong bao gio dang
     alias, body = build_post(cfg, a, {"isDraft": True})
-    finish(cfg, alias, create_post(cfg, body), {"intended_time": a.intended_time})
+    finish(cfg, alias, create_post(cfg, body), {
+        "intended_time": a.intended_time,
+        "note": "Gui post_url cho user kiem tra. User tu bam Publish tren Zernio, hoac muon dang ngay thi chay: publish <post_id>"})
 
 
 def cmd_schedule(a):
@@ -236,6 +239,50 @@ def cmd_schedule(a):
         die(f"Tu choi: {when.isoformat()} da qua hoac qua sat hien tai; Zernio se dang ngay lap tuc.")
     alias, body = build_post(cfg, a, {"scheduledFor": when.isoformat(), "timezone": tz})
     finish(cfg, alias, create_post(cfg, body), {"scheduled_for": when.isoformat()})
+
+
+def account_id(p):
+    acc = p.get("accountId")
+    return acc.get("_id") if isinstance(acc, dict) else acc
+
+
+def cmd_publish(a):
+    """Dang NGAY mot draft. Khong co --i-have-user-approval: chi doc draft va in loi nhac de user duyet."""
+    cfg = load()
+    cur = zapi(cfg, "GET", f"/posts/{a.post_id}")
+    cur = cur.get("post", cur)
+    if cur.get("status") != "draft":
+        die(f"Tu choi: post {a.post_id} dang o trang thai '{cur.get('status')}', chi dang duoc draft. "
+            f"Xem tren Zernio: {post_url(cfg, a.post_id)}")
+    labels = {p.get("account_id"): p.get("label") or k for k, p in cfg.get("pages", {}).items()}
+    targets = cur.get("platforms", [])
+    pages = [labels.get(account_id(p)) or f"{p.get('platform')} {account_id(p)}" for p in targets]
+    if not a.i_have_user_approval:
+        out({"ok": False, "needs_approval": True, "post_id": a.post_id, "pages": pages,
+             "content": cur.get("content"), "media": [m.get("url") for m in cur.get("mediaItems") or []],
+             "first_comment": [(p.get("platformSpecificData") or {}).get("firstComment") for p in targets],
+             "post_url": post_url(cfg, a.post_id),
+             "reminder": f"⚠️ Bài sẽ lên {', '.join(pages)} NGAY, khách thấy liền. Kiểm lại giá, khuyến mãi, "
+                         "số điện thoại, link và ảnh. Đúng hết thì trả lời \"đăng\".",
+             "note": "CHUA DANG. Gui nguyen van reminder + noi dung cho user, cho tra loi, roi chay lai voi --i-have-user-approval."})
+        return
+    # Khong gui platforms: Zernio giu nguyen page va first comment cua draft
+    res = zapi(cfg, "PUT", f"/posts/{a.post_id}", {"isDraft": False, "publishNow": True})
+    p = res.get("post", res)
+    status = p.get("status")
+    failed = status in ("failed", "partial", "draft")
+    if status == "published":
+        note = "Da dang. Gui live_urls cho user."
+    elif failed:
+        note = "CHUA dang het. Bao loi nguyen van cho user, xu ly tren Zernio; khong tao post moi."
+    else:
+        note = "Zernio dang xu ly, CHUA chac da len trang. Chay status sau vai phut; khong dang lai."
+    out({"ok": status == "published", "post_id": a.post_id, "status": status, "pages": pages,
+         "live_urls": [x["platformPostUrl"] for x in p.get("platforms", []) if x.get("platformPostUrl")],
+         "errors": [x["errorMessage"] for x in p.get("platforms", []) if x.get("errorMessage")],
+         "post_url": post_url(cfg, a.post_id), "note": note})
+    if failed:
+        sys.exit(1)
 
 
 def cmd_check(a):
@@ -265,14 +312,13 @@ def cmd_update(a):
     if a.first_comment is not None:  # --first-comment "" = xoa comment
         platforms = []
         for p in cur.get("platforms", []):
-            acc = p.get("accountId")
             psd = dict(p.get("platformSpecificData") or {})
             if p.get("platform") == "facebook":
                 if a.first_comment:
                     psd["firstComment"] = a.first_comment
                 else:
                     psd.pop("firstComment", None)
-            platforms.append({"platform": p.get("platform"), "accountId": acc.get("_id") if isinstance(acc, dict) else acc,
+            platforms.append({"platform": p.get("platform"), "accountId": account_id(p),
                               **({"platformSpecificData": psd} if psd else {})})
         body["platforms"] = platforms
     res = zapi(cfg, "PUT", f"/posts/{a.post_id}", body)
@@ -328,6 +374,10 @@ def main():
     s.add_argument("--media", nargs="*", help="Thay toan bo anh; de trong de xoa anh")
     s.add_argument("--first-comment", help='Dat first comment; "" de xoa')
     s.set_defaults(f=cmd_update)
+    s = sp.add_parser("publish", help="Dang NGAY mot draft; thieu --i-have-user-approval thi chi in loi nhac")
+    s.add_argument("post_id")
+    s.add_argument("--i-have-user-approval", action="store_true")
+    s.set_defaults(f=cmd_publish)
     s = sp.add_parser("status")
     s.add_argument("post_id")
     s.set_defaults(f=cmd_status)
