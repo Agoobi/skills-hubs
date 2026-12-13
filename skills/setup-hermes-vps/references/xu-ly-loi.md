@@ -17,7 +17,8 @@
 ` |
 | `ssh-copy-id that bai` nhưng mật khẩu đúng (Git Bash/Windows) | `sshpass` trên Windows không ổn định | Cài paramiko (`py -m pip install paramiko`), chạy lại: setup.sh tự dùng paramiko. Hoặc `py scripts/install-key.py <khach.env>` |
 | `can paramiko ... hoac sshpass` | Máy vận hành thiếu cả hai | `py -m pip install paramiko` (Windows) hoặc `pip install paramiko` / `apt install sshpass` |
-| Bot nhắn nhiều tin liên tục khi đang think | Mặc định Hermes bật tin giữa chừng + nhật ký tool | `TELEGRAM_QUIET=1` (mặc định). Thủ công: `hermes config set display.platforms.telegram.interim_assistant_messages false` và `...tool_progress off`, restart gateway |
+| Khách chê bot nhắn nhiều tin quá | Mặc định của skill là vừa làm vừa nhắn | Đặt `TELEGRAM_QUIET=1` trong file env, chạy lại setup |
+| Bot im lặng rồi gửi một cục | VPS đang ở chế độ im lặng (`TELEGRAM_QUIET=1`, mặc định của bản trước 0.4.0) | Đặt `TELEGRAM_QUIET=0` trong file env, chạy lại setup, gửi `/new` cho bot |
 | `LOI: HTTPS chua len` | Cổng 80/443 chưa mở ở firewall nhà cung cấp VPS, hoặc DNS sslip.io chưa phân giải | Mở 80/443; `docker logs caddy`; thử lại sau 1–2 phút |
 | `LOI: khong dang nhap duoc admin Open WebUI` | Volume `open-webui` có sẵn admin khác (cài lần trước) | `docker rm -f open-webui; docker volume rm open-webui` rồi chạy lại (mất lịch sử chat) |
 | Open WebUI không thấy model `hermes-agent` | Khoá API server lệch | Chạy lại setup (script đồng bộ `API_SERVER_KEY` vào cả hai) |
