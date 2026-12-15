@@ -2,6 +2,10 @@
 
 | Dấu hiệu | Nguyên nhân | Cách sửa |
 |---|---|---|
+| `TramAgent key sai, da xoa hoac dang tat (401)` | Key chép thiếu, đã đổi/xoá hoặc đang tạm tắt trên tramagent.com | Lấy lại key ở tramagent.com/ai/keys, sửa `TRAMAGENT_API_KEY` |
+| `key chua them model deepseek-v4.1-flash` hoặc bot báo `MODEL_NOT_FOUND` | Chưa thêm model vào key TramAgent | Trang model `deepseek-v4.1-flash` trên tramagent.com → Thêm vào key → chọn đúng key |
+| Bot TramAgent báo lỗi `402` / `BALANCE_EXHAUSTED` | Hết số dư TramAgent | Nạp tiền ở tramagent.com/nap-tien, bot chạy lại ngay, không cần restart |
+| Bot báo nguồn đổi giá / model tạm dừng | Nguồn TramAgent đổi giá, model trên key bị tạm dừng | Trang API Keys → **Đồng ý giá mới** |
 | `OpenRouter key sai hoac het han` | Key gõ sai / bị thu hồi / hết hạn mức | Nhờ người dùng tạo key mới ở openrouter.ai/keys |
 | `Telegram bot token sai` | Token sai hoặc đã `/revoke` | Lấy token mới từ @BotFather |
 | `model ... khong ton tai` | OpenRouter đổi tên model | Xem `curl -s https://openrouter.ai/api/v1/models`, chọn id mới, sửa `CHAT_MODEL`/`IMAGE_MODEL` |
