@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cai Hermes Agent len VPS cua khach: SSH key, OpenRouter, Telegram va/hoac Zalo ca nhan, Zernio, skill tu hub.
+# Cai Hermes Agent len VPS cua khach: SSH key, model qua TramAgent hoac OpenRouter, Telegram va/hoac Zalo ca nhan, Zernio, skill tu hub.
 # Dung: bash scripts/setup.sh <khach.env> [--check-only]
 # Bi mat chi di qua stdin cua ssh, khong nam tren dong lenh (ps) hay trong log.
 set -euo pipefail
@@ -21,13 +21,24 @@ set -a; # shellcheck disable=SC1090
 . "$ENV_FILE"; set +a
 
 VPS_USER="${VPS_USER:-root}"; VPS_PORT="${VPS_PORT:-22}"
-CHAT_MODEL="${CHAT_MODEL:-deepseek/deepseek-v4.1-flash}"
-IMAGE_MODEL="${IMAGE_MODEL:-google/gemini-3.1-flash-lite-image}"
+# Nguon model: co TRAMAGENT_API_KEY thi dung TramAgent (bo OpenRouter), khong thi OpenRouter nhu cu.
+TRAMAGENT_URL="https://ai-gateway.tramagent.com/v1"
+if [ -n "${TRAMAGENT_API_KEY:-}" ]; then
+  PROVIDER=tramagent
+  # Ten model TramAgent khong co tien to hang; ten mac dinh kieu OpenRouter chep tu file mau thi doi lai.
+  [ "${CHAT_MODEL:-}" = "deepseek/deepseek-v4.1-flash" ] && CHAT_MODEL=""
+  CHAT_MODEL="${CHAT_MODEL:-deepseek-v4.1-flash}"
+  IMAGE_MODEL="khong cai"   # anh chua noi qua TramAgent
+else
+  PROVIDER=openrouter
+  CHAT_MODEL="${CHAT_MODEL:-deepseek/deepseek-v4.1-flash}"
+  IMAGE_MODEL="${IMAGE_MODEL:-google/gemini-3.1-flash-lite-image}"
+fi
 SKILLS="${SKILLS:-chay-quang-cao-facebook}"
 OPENWEBUI="${OPENWEBUI:-1}"          # 1 = cai Open WebUI (HTTPS qua sslip.io); 0 = bo qua
 TELEGRAM_QUIET="${TELEGRAM_QUIET:-0}" # 0 = vua lam vua nhan (tin giua chung); 1 = chi gui 1 tin ket qua
 ZALO="${ZALO:-0}"                     # 1 = gan Zalo ca nhan (nick phu) qua hermes-zalo-plugin
-REQ="VPS_HOST OPENROUTER_API_KEY"; [ "$ZALO" = "1" ] || REQ="$REQ TELEGRAM_BOT_TOKEN"
+REQ="VPS_HOST"; [ "$PROVIDER" = "openrouter" ] && REQ="$REQ OPENROUTER_API_KEY"; [ "$ZALO" = "1" ] || REQ="$REQ TELEGRAM_BOT_TOKEN"
 for v in $REQ; do
   [ -n "${!v:-}" ] || die "$v dang trong trong $ENV_FILE"
 done
@@ -40,11 +51,25 @@ ZALO_PHONES="$(normcsv "$DEFAULT_ZALO_PHONES,${CUSTOMER_ZALO_PHONES:-}")"
 ZALO_IDS="$(normcsv "${CUSTOMER_ZALO_IDS:-}")"   # uid chi dung cho DUNG nick phu nay (lay tu log cua VPS nay)
 
 step "1/5 Kiem tra key truoc khi dong vao VPS"
-OR_JSON="$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")" \
-  || die "OpenRouter key sai hoac het han"
-python3 -c 'import json,sys
+if [ "$PROVIDER" = "tramagent" ]; then
+  # /v1/models tra cac model da them vao key. Khong ton tien.
+  TA_CODE="$(curl -sS -o /tmp/ta-models.$$ -w '%{http_code}' "$TRAMAGENT_URL/models" -H "Authorization: Bearer $TRAMAGENT_API_KEY")" || die "khong goi duoc TramAgent"
+  TA_JSON="$(cat /tmp/ta-models.$$)"; rm -f /tmp/ta-models.$$
+  [ "$TA_CODE" = "401" ] && die "TramAgent key sai, da xoa hoac dang tat (401)"
+  [ "$TA_CODE" = "200" ] || die "TramAgent tra HTTP $TA_CODE: $TA_JSON"
+  python3 -c 'import json,sys
+ids=[m["id"] for m in json.loads(sys.argv[1]).get("data",[])]; m=sys.argv[2]
+print("  TramAgent: OK, model tren key:", ", ".join(ids) or "(chua co)")
+if ids and m not in ids: print("LOI: key chua them model", m, "- vao tramagent.com/models, bam Them vao key"); sys.exit(1)
+if not ids: print("  CANH BAO: key chua co model nao; neu chua them", m, "thi bot se bao MODEL_NOT_FOUND")' "$TA_JSON" "$CHAT_MODEL" \
+    || die "key TramAgent chua co model $CHAT_MODEL"
+else
+  OR_JSON="$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")" \
+    || die "OpenRouter key sai hoac het han"
+  python3 -c 'import json,sys
 d=json.loads(sys.argv[1])["data"]; lim=d.get("limit"); rem=d.get("limit_remaining"); per=d.get("limit_reset") or "tong"
 print("  OpenRouter: OK, han muc", "khong gioi han" if lim is None else "$%s (%s), con $%s" % (lim, per, rem))' "$OR_JSON"
+fi
 BOT_USERNAME=""
 if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
   TG_JSON="$(curl -fsS "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/getMe")" || die "Telegram bot token sai"
@@ -55,7 +80,7 @@ else
   echo "  Telegram: bo qua (khong co token)"
 fi
 if [ "$ZALO" = "1" ]; then echo "  Zalo: SDT duoc nhan bot: ${ZALO_PHONES:-(chua co)} | uid: ${ZALO_IDS:-(chua co)} | nhom: ${ZALO_GROUP_MODE:-mention}"; fi
-for m in "$CHAT_MODEL" "$IMAGE_MODEL"; do
+[ "$PROVIDER" = "openrouter" ] && for m in "$CHAT_MODEL" "$IMAGE_MODEL"; do
   curl -fsS https://openrouter.ai/api/v1/models | python3 -c 'import json,sys
 ids={m["id"] for m in json.load(sys.stdin)["data"]}; m=sys.argv[1]
 print("  Model", m, "OK" if m in ids else "KHONG CO TREN OPENROUTER"); sys.exit(0 if m in ids else 1)' "$m" \
@@ -127,7 +152,8 @@ fi
 
 step "3-5/5 Cai Hermes, cau hinh, bat gateway (chay tren VPS)"
 {
-  echo "export OPENROUTER_API_KEY=$(q "$OPENROUTER_API_KEY")"
+  echo "export PROVIDER=$(q "$PROVIDER") TRAMAGENT_URL=$(q "$TRAMAGENT_URL")"
+  echo "export OPENROUTER_API_KEY=$(q "${OPENROUTER_API_KEY:-}") TRAMAGENT_API_KEY=$(q "${TRAMAGENT_API_KEY:-}")"
   echo "export TELEGRAM_BOT_TOKEN=$(q "${TELEGRAM_BOT_TOKEN:-}")"
   echo "export ZERNIO_API_KEY=$(q "${ZERNIO_API_KEY:-}")"
   echo "export ALLOWED_IDS=$(q "$ALLOWED_IDS")"

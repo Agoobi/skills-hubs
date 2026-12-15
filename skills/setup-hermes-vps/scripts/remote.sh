@@ -45,7 +45,6 @@ if not done: out.append(f"{key}={val}")
 open(path, "w").write("\n".join(out) + "\n")
 PY
 }
-setenv OPENROUTER_API_KEY "$OPENROUTER_API_KEY"
 HAS_TG=0; [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && HAS_TG=1   # ZALO=1 thi Telegram khong bat buoc
 if [ "$HAS_TG" = "1" ]; then
   setenv TELEGRAM_BOT_TOKEN "$TELEGRAM_BOT_TOKEN"
@@ -54,11 +53,31 @@ if [ "$HAS_TG" = "1" ]; then
 fi
 [ -n "$ZERNIO_API_KEY" ] && setenv ZERNIO_API_KEY "$ZERNIO_API_KEY"
 
-hermes config set model.provider openrouter >/dev/null
-hermes config set model.default "$CHAT_MODEL" >/dev/null
-hermes config set image_gen.provider openrouter >/dev/null
-hermes config set image_gen.model "$IMAGE_MODEL" >/dev/null
-echo "  Model chat: $CHAT_MODEL | Model anh: $IMAGE_MODEL"
+if [ "${PROVIDER:-openrouter}" = "tramagent" ]; then
+  # TramAgent la endpoint chuan OpenAI. Key de ten TRAMAGENT_API_KEY: ten AI_GATEWAY_API_KEY Hermes danh cho Vercel AI Gateway.
+  setenv TRAMAGENT_API_KEY "$TRAMAGENT_API_KEY"
+  # Bo OpenRouter: xoa key trong .env va trong kho dang nhap cua Hermes (ca khi doi tu OpenRouter sang).
+  python3 - "$ENV" <<'PY'
+import sys
+p = sys.argv[1]; L = open(p).read().splitlines()
+open(p, "w").write("\n".join(l for l in L if not l.startswith("OPENROUTER_API_KEY=")) + "\n")
+PY
+  for _ in 1 2 3; do hermes auth list </dev/null 2>/dev/null | grep -q '^openrouter' || break; hermes auth remove openrouter 1 </dev/null >/dev/null 2>&1 || break; done
+  hermes config set custom_providers "[{\"name\":\"tramagent\",\"base_url\":\"$TRAMAGENT_URL\",\"key_env\":\"TRAMAGENT_API_KEY\",\"api_mode\":\"chat_completions\",\"model\":\"$CHAT_MODEL\"}]" >/dev/null
+  hermes config set model.provider custom:tramagent >/dev/null
+  hermes config set model.base_url "$TRAMAGENT_URL" >/dev/null
+  hermes config set model.default "$CHAT_MODEL" >/dev/null
+  hermes config unset image_gen.provider >/dev/null 2>&1 || true
+  hermes config unset image_gen.model >/dev/null 2>&1 || true
+  echo "  Model chat: $CHAT_MODEL qua TramAgent | Tao anh: khong cai"
+else
+  setenv OPENROUTER_API_KEY "$OPENROUTER_API_KEY"
+  hermes config set model.provider openrouter >/dev/null
+  hermes config set model.default "$CHAT_MODEL" >/dev/null
+  hermes config set image_gen.provider openrouter >/dev/null
+  hermes config set image_gen.model "$IMAGE_MODEL" >/dev/null
+  echo "  Model chat: $CHAT_MODEL | Model anh: $IMAGE_MODEL"
+fi
 
 # --- Cach nhan tin Telegram: mac dinh vua lam vua nhan (tin giua chung); TELEGRAM_QUIET=1 = chi 1 tin ket qua ---
 if [ "$HAS_TG" = "1" ]; then
