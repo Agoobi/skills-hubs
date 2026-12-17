@@ -2,7 +2,7 @@
 # Chay lai nhieu lan van an toan: ghi de gia tri cu, khong nhan doi.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
-HUB_URL="https://github.com/Agoobi/skills-hubs"
+# HUB_URL, setenv, install_skills, check_crawl: o scripts/skills-lib.sh (setup.sh ghep vao truoc file nay).
 
 # --- Goi can co san: git, curl, python3 (VPS toi gian, nhat la AlmaLinux/Rocky, thuong thieu git) ---
 need=""
@@ -31,20 +31,6 @@ echo "  $(hermes --version | head -1)"
 
 # --- .env: dat hoac thay tung khoa ---
 ENV="$(hermes config env-path)"; touch "$ENV"; chmod 600 "$ENV"
-setenv() {
-  python3 - "$ENV" "$1" "$2" <<'PY'
-import sys, re
-path, key, val = sys.argv[1:]
-lines = open(path).read().splitlines()
-out, done = [], False
-for l in lines:
-    if re.match(rf"^{re.escape(key)}=", l):
-        if not done: out.append(f"{key}={val}"); done = True
-    else: out.append(l)
-if not done: out.append(f"{key}={val}")
-open(path, "w").write("\n".join(out) + "\n")
-PY
-}
 HAS_TG=0; [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && HAS_TG=1   # ZALO=1 thi Telegram khong bat buoc
 if [ "$HAS_TG" = "1" ]; then
   setenv TELEGRAM_BOT_TOKEN "$TELEGRAM_BOT_TOKEN"
@@ -52,6 +38,7 @@ if [ "$HAS_TG" = "1" ]; then
   setenv TELEGRAM_HOME_CHANNEL "$HOME_CHANNEL"
 fi
 [ -n "$ZERNIO_API_KEY" ] && setenv ZERNIO_API_KEY "$ZERNIO_API_KEY"
+[ -n "${TRAM_CRAWL_KEY:-}" ] && setenv TRAM_CRAWL_KEY "$TRAM_CRAWL_KEY"   # Crawl API (skill crawl-meta-ads), khac key model sk-...
 
 if [ "${PROVIDER:-openrouter}" = "tramagent" ]; then
   # TramAgent la endpoint chuan OpenAI. Key de ten TRAMAGENT_API_KEY: ten AI_GATEWAY_API_KEY Hermes danh cho Vercel AI Gateway.
@@ -110,18 +97,7 @@ if [ "$HAS_TG" = "1" ]; then
 fi
 
 # --- Skill tu hub ---
-HUB="$HOME/.hermes/skills-hub-src"
-if [ -d "$HUB/.git" ]; then git -C "$HUB" pull -q --ff-only; else git clone -q --depth 1 "$HUB_URL" "$HUB"; fi
-for id in $(echo "$SKILLS" | tr ',' ' '); do
-  src="$HUB/skills/$id"; [ -f "$src/SKILL.md" ] || { echo "  BO QUA: hub khong co skill $id"; continue; }
-  cat="$(python3 -I -c 'import json,sys;m=json.load(open(sys.argv[1]));print(next((s["category"] for s in m["skills"] if s["id"]==sys.argv[2]),"hub"))' "$HUB/manifest.json" "$id")"
-  dst="$HOME/.hermes/skills/$cat/$id"; mkdir -p "$dst"
-  # Giu settings.json cu cua khach khi cap nhat skill
-  tar -C "$src" --exclude=settings.json -cf - . | tar -C "$dst" -xf -
-  [ -f "$dst/settings.example.json" ] && [ ! -f "$dst/settings.json" ] && cp "$dst/settings.example.json" "$dst/settings.json"
-  [ -f "$dst/settings.json" ] && chmod 600 "$dst/settings.json"
-  echo "  Skill: $id -> $dst"
-done
+install_skills "$SKILLS"
 
 # --- Rieng skill quang cao: dung Zernio, key doc tu env, tu dien tai khoan ---
 ADS="$(ls -d "$HOME"/.hermes/skills/*/chay-quang-cao-facebook 2>/dev/null | head -1 || true)"
@@ -155,6 +131,8 @@ if len(accs) != 1: print("  -> Nhieu/khong co tai khoan: chua dat mac dinh, bot 
 PY
   rm -f /tmp/ads-check.json /tmp/ads-acc.json
 fi
+
+check_crawl
 
 # --- Gateway Telegram chay nen bang systemd ---
 # `hermes chat` tu bat mot gateway tam (--idle-exit); no giu lock va chan service. Dung no truoc.

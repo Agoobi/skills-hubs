@@ -102,6 +102,19 @@
       "featured": false
     },
     {
+      "id": "crawl-meta-ads",
+      "path": "skills/crawl-meta-ads",
+      "name": "Bot Crawl Quảng cáo Meta",
+      "summary": "Lấy quảng cáo đối thủ từ Thư viện quảng cáo Meta qua TramAgent: từ khoá, trang, lời thoại video, job lớn, CSV",
+      "category": "marketing",
+      "icon": "search",
+      "tags": ["meta-ads", "facebook-ads", "ads-library", "crawl", "doi-thu", "tramagent"],
+      "version": "0.1.0",
+      "agents": ["hermes"],
+      "requires": { "toolsets": ["terminal"], "env": ["TRAM_CRAWL_KEY"] },
+      "featured": false
+    },
+    {
       "id": "sua-landing-page-aiagentvn",
       "path": "skills/sua-landing-page-aiagentvn",
       "name": "Bot Sửa Landing Page aiagentvn.com",
@@ -144,11 +157,11 @@
       "id": "setup-hermes-vps",
       "path": "skills/setup-hermes-vps",
       "name": "Bot Setup Hermes cho khách",
-      "summary": "Một lệnh cài Hermes lên VPS khách: model qua TramAgent hoặc OpenRouter, Telegram 24/7, Zalo nick phụ, Zernio, Open WebUI",
+      "summary": "Một lệnh cài Hermes lên VPS khách: TramAgent/OpenRouter, Telegram 24/7, Zalo nick phụ, Zernio, crawl ads, Open WebUI",
       "category": "operations",
       "icon": "server",
-      "tags": ["hermes", "vps", "setup", "telegram", "zalo", "tramagent", "openrouter", "zernio", "onboarding", "open-webui"],
-      "version": "0.5.2",
+      "tags": ["hermes", "vps", "setup", "telegram", "zalo", "tramagent", "openrouter", "zernio", "crawl-meta-ads", "onboarding", "open-webui"],
+      "version": "0.6.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["terminal"], "env": [] },
       "featured": false
