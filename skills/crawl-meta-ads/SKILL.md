@@ -1,7 +1,7 @@
 ---
 name: crawl-meta-ads
 description: Crawl quảng cáo đối thủ từ Thư viện quảng cáo Meta.
-version: 0.1.0
+version: 0.1.1
 author: Agoobi
 license: MIT
 required_environment_variables:
@@ -81,7 +81,11 @@ Bộ lọc dùng chung cho `search`, `company`, `job-create`: `--country VN|US|A
    đang hiệu quả (suy luận); góc thông điệp, offer, CTA lặp lại giữa các trang. Video cần xem lời thoại thì
    `transcript <mã>` cho vài quảng cáo đứng đầu, không chạy cho cả danh sách khi chưa hỏi.
 6. **Gửi file:** đường dẫn `.csv` trong output; người dùng cần ảnh / video thì `download` rồi gửi file.
-7. Kết quả ít hơn mong đợi: thư viện chỉ có bấy nhiêu cho bộ lọc đó. Thử `--status ALL`, `--country ALL`, từ khoá rộng
+7. **Từ khoá ngắn trước.** Từ khoá nhiều chữ hay ra 0 quảng cáo mà **vẫn tính 150 ₫** (đã gặp: "spa trị mụn" ra 0,
+   "spa" ra khoảng 36.000). Bắt đầu bằng 1–2 chữ chính (tên ngành, tên sản phẩm), rồi lọc nội dung trong file kết quả
+   hoặc bằng `job-items <id> --query "trị mụn"` (miễn phí). Muốn đúng nguyên cụm từ thì thêm `--exact`. Ra 0 thì đừng
+   thử lại cùng từ khoá: rút ngắn hoặc đổi sang từ đồng nghĩa.
+8. Kết quả ít hơn mong đợi: thư viện chỉ có bấy nhiêu cho bộ lọc đó. Thử `--status ALL`, `--country ALL`, từ khoá rộng
    hơn. Chỉ trả tiền cho trang đã lấy.
 
 ## Lỗi
