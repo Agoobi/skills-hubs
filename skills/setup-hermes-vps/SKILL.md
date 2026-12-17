@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, Open WebUI.
-version: 0.5.1
+version: 0.5.2
 author: Agoobi
 license: MIT
 metadata:
@@ -117,6 +117,10 @@ hermes config set model.base_url https://ai-gateway.tramagent.com/v1
 hermes config set model.default deepseek-v4.1-flash
 ```
 cộng dòng `TRAMAGENT_API_KEY=sk-...` trong `~/.hermes/.env`, rồi `systemctl --user restart hermes-gateway`. Kiểm bằng `hermes -z 'Trả lời: OK'` và `grep "provider=custom" ~/.hermes/logs/agent.log | tail -2`.
+
+## Thử lại khi gọi model lỗi
+
+Nguồn model (qua TramAgent hay OpenRouter) hay lỗi theo từng đợt: 502, "model tạm không dùng được", treo rồi hỏng. Xen giữa vẫn có lượt chạy nhanh, nên thử lại thường cứu được câu trả lời. Script đặt `agent.api_max_retries 20` (Hermes mặc định 3) và `agent.auto_recovery_cycles 5`: hỏng 20 lần liền thì chờ 15/30/60/60/60 giây rồi làm lại, tối đa 5 vòng. Lỗi key sai (401), hết tiền (402), chưa thêm model (404) không thử lại. Đổi bằng `API_MAX_RETRIES` / `AUTO_RECOVERY_CYCLES` trong file env. Đánh đổi: lúc nguồn sập lâu, khách chờ lâu hơn mới nhận báo lỗi.
 
 ## Việc hay gặp sau này
 
