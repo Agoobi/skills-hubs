@@ -79,6 +79,12 @@ else
   echo "  Model chat: $CHAT_MODEL | Model anh: $IMAGE_MODEL"
 fi
 
+# --- Thu lai khi goi model loi (502, "model tam khong dung duoc", timeout): nguon loi theo tung dot, thu lai thuong cuu duoc luot tra loi.
+# api_max_retries: so lan thu lai ngay (mac dinh Hermes 3). auto_recovery_cycles: het luot tren thi cho 15/30/60/60/60s roi lam lai (mac dinh 5).
+hermes config set agent.api_max_retries "${API_MAX_RETRIES:-20}" >/dev/null
+hermes config set agent.auto_recovery_cycles "${AUTO_RECOVERY_CYCLES:-5}" >/dev/null
+echo "  Thu lai khi loi: ${API_MAX_RETRIES:-20} lan, ${AUTO_RECOVERY_CYCLES:-5} vong"
+
 # --- Cach nhan tin: mac dinh vua lam vua nhan (tin giua chung, ca Telegram lan Zalo); TELEGRAM_QUIET=1 = Telegram chi 1 tin ket qua ---
 SOUL="$HOME/.hermes/SOUL.md"; touch "$SOUL"
 # Go loi dan cua lan cai truoc (dong danh dau + dong ngay sau), roi ghi lai theo che do hien tai.

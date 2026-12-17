@@ -152,6 +152,7 @@ fi
 
 step "3-5/5 Cai Hermes, cau hinh, bat gateway (chay tren VPS)"
 {
+  echo "export API_MAX_RETRIES=$(q "${API_MAX_RETRIES:-20}") AUTO_RECOVERY_CYCLES=$(q "${AUTO_RECOVERY_CYCLES:-5}")"
   echo "export PROVIDER=$(q "$PROVIDER") TRAMAGENT_URL=$(q "$TRAMAGENT_URL")"
   echo "export OPENROUTER_API_KEY=$(q "${OPENROUTER_API_KEY:-}") TRAMAGENT_API_KEY=$(q "${TRAMAGENT_API_KEY:-}")"
   echo "export TELEGRAM_BOT_TOKEN=$(q "${TELEGRAM_BOT_TOKEN:-}")"
