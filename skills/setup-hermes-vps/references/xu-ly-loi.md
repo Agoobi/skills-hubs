@@ -22,6 +22,7 @@
 | `ssh-copy-id that bai` nhưng mật khẩu đúng (Git Bash/Windows) | `sshpass` trên Windows không ổn định | Cài paramiko (`py -m pip install paramiko`), chạy lại: setup.sh tự dùng paramiko. Hoặc `py scripts/install-key.py <khach.env>` |
 | `can paramiko ... hoac sshpass` | Máy vận hành thiếu cả hai | `py -m pip install paramiko` (Windows) hoặc `pip install paramiko` / `apt install sshpass` |
 | Khách chê bot nhắn nhiều tin quá | Mặc định của skill là vừa làm vừa nhắn | Đặt `TELEGRAM_QUIET=1` trong file env, chạy lại setup |
+| Bot (DeepSeek) im lặng nhiều phút rồi gửi một cục dù `TELEGRAM_QUIET=0` | `SOUL.md` thiếu khối `<!-- NHAN-GIUA-CHUNG -->` (cài trước 0.5.1), còn câu "no narrating tool calls" của Hermes | Chạy lại setup. Kiểm: `grep -c NHAN-GIUA-CHUNG ~/.hermes/SOUL.md` ra 1 |
 | Bot im lặng rồi gửi một cục | VPS đang ở chế độ im lặng (`TELEGRAM_QUIET=1`, mặc định của bản trước 0.4.0) | Đặt `TELEGRAM_QUIET=0` trong file env, chạy lại setup, gửi `/new` cho bot |
 | `LOI: HTTPS chua len` | Cổng 80/443 chưa mở ở firewall nhà cung cấp VPS, hoặc DNS sslip.io chưa phân giải | Mở 80/443; `docker logs caddy`; thử lại sau 1–2 phút |
 | `LOI: khong dang nhap duoc admin Open WebUI` | Volume `open-webui` có sẵn admin khác (cài lần trước) | `docker rm -f open-webui; docker volume rm open-webui` rồi chạy lại (mất lịch sử chat) |

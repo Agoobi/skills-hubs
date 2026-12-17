@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, Open WebUI.
-version: 0.5.0
+version: 0.5.1
 author: Agoobi
 license: MIT
 metadata:
@@ -124,7 +124,7 @@ cộng dòng `TRAMAGENT_API_KEY=sk-...` trong `~/.hermes/.env`, rồi `systemctl
 - **Thêm người được nhắn bot Zalo:** nhờ họ nhắn (hoặc @tag nick phụ trong nhóm) một tin, rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env` để liệt kê người vừa nhắn (tên, uid, đã được nhắn chưa), rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env <uid>` để thêm và restart gateway. Plugin bỏ qua người lạ **im lặng**, log không có `Unauthorized`, nên "bot không trả lời" thì việc đầu tiên là chạy lệnh liệt kê. Tin gửi trước khi được thêm không được xử lý lại, người đó phải nhắn lại.
 - **Zalo mất đăng nhập** (`curl -s 127.0.0.1:8787/health` có `loggedIn:false`): chạy lại bước 3 với `ZALO=1`, script tự thử cookie cũ, không được thì gửi QR mới. Lý do rớt: `tail ~/.hermes-zalo/bridge.log`.
 - **Ai đã nhắn bot:** `ssh <vps> 'grep -h "inbound message: platform=telegram" ~/.hermes/logs/gateway.log* | tail -20; grep -h "Blocked unauthorized" ~/.hermes/logs/gateway.log* | tail'`. Người bị chặn trước khi được thêm phải nhắn lại.
-- **Đổi cách bot nhắn tin:** mặc định (`TELEGRAM_QUIET=0`) bot vừa làm vừa nhắn: câu model viết giữa các bước được gửi ngay thành tin riêng. Khách muốn yên lặng thì đặt `TELEGRAM_QUIET=1` trong file env rồi chạy lại bước 3 (chỉ 1 tin kết quả, `SOUL.md` có thêm câu dặn nhắn một lần). Đổi về `0` và chạy lại thì script tự gỡ câu dặn đó. File env cũ đang ghi `TELEGRAM_QUIET=1` nên vẫn im lặng cho tới khi sửa. Đổi xong gửi `/new` cho bot để cuộc trò chuyện mới dùng lời dặn mới. Dòng ghi công cụ đang dùng (`tool_progress`) tắt ở cả hai chế độ; khách muốn xem thì `hermes config set display.platforms.telegram.tool_progress all` rồi restart gateway.
+- **Đổi cách bot nhắn tin:** mặc định (`TELEGRAM_QUIET=0`) bot vừa làm vừa nhắn: câu model viết giữa các bước được gửi ngay thành tin riêng. Riêng phần lời dặn này áp dụng cho cả bot Zalo. Câu chữ giữa chừng phải do model tự viết, mà `SOUL.md` mặc định của Hermes lại dặn "no narrating tool calls". DeepSeek làm đúng y câu đó: gọi công cụ mà không viết chữ nào, khách chờ im lặng tới 10 phút. Vì vậy script bỏ câu đó và thêm khối `<!-- NHAN-GIUA-CHUNG -->` dặn mỗi lần dùng công cụ phải nhắn kèm một câu ngắn (đo thử: từ 0/57 lên 3/3 lượt có câu). Bot đã cài từ trước thì chạy lại bước 3 để có khối này. Khách muốn yên lặng thì đặt `TELEGRAM_QUIET=1` trong file env rồi chạy lại bước 3 (chỉ 1 tin kết quả, `SOUL.md` có thêm câu dặn nhắn một lần). Đổi về `0` và chạy lại thì script tự gỡ câu dặn đó. File env cũ đang ghi `TELEGRAM_QUIET=1` nên vẫn im lặng cho tới khi sửa. Đổi xong gửi `/new` cho bot để cuộc trò chuyện mới dùng lời dặn mới. Dòng ghi công cụ đang dùng (`tool_progress`) tắt ở cả hai chế độ; khách muốn xem thì `hermes config set display.platforms.telegram.tool_progress all` rồi restart gateway.
 - **Open WebUI không mở / HTTPS lỗi:** `ssh <vps> 'docker logs --tail 30 open-webui; docker logs --tail 30 caddy'`. Cổng 80/443 phải mở ở firewall nhà cung cấp VPS (Let's Encrypt cần).
 - **Bot không trả lời:** `ssh <vps> 'systemctl --user status hermes-gateway; tail -30 ~/.hermes/logs/gateway.log'`. Xem `references/xu-ly-loi.md`.
 
