@@ -1,20 +1,20 @@
 ---
 name: setup-hermes-vps
-description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, Open WebUI.
-version: 0.5.2
+description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
+version: 0.6.0
 author: Agoobi
 license: MIT
 metadata:
   hermes:
     category: coquifly
-    tags: [hermes, vps, setup, telegram, zalo, tramagent, openrouter, zernio, onboarding, vietnamese]
+    tags: [hermes, vps, setup, telegram, zalo, tramagent, openrouter, zernio, crawl-meta-ads, onboarding, vietnamese]
 ---
 
 # setup-hermes-vps
 
-Bàn giao một con bot Hermes cho khách trên VPS riêng của khách, chỉ bằng một lệnh: cài SSH key → cài Hermes Agent → model qua **TramAgent** (`deepseek-v4.1-flash`) hoặc OpenRouter (chat + tạo ảnh) → bot Telegram chạy nền 24/7 chỉ cho đúng người dùng → bot **vừa làm vừa nhắn** (có tin giữa chừng), có thể đổi sang chỉ gửi một tin kết quả → cài skill từ hub (mặc định `chay-quang-cao-facebook` qua Zernio) → (tuỳ chọn `ZALO=1`) gắn **Zalo cá nhân** của khách (nick phụ) qua `hermes-zalo-plugin`, gửi QR cho người dùng quét → cài **Open WebUI** có HTTPS tại `https://<ip-gạch-ngang>.sslip.io` → kiểm tra thật rồi báo kết quả.
+Bàn giao một con bot Hermes cho khách trên VPS riêng của khách, chỉ bằng một lệnh: cài SSH key → cài Hermes Agent → model qua **TramAgent** (`deepseek-v4.1-flash`) hoặc OpenRouter (chat + tạo ảnh) → bot Telegram chạy nền 24/7 chỉ cho đúng người dùng → bot **vừa làm vừa nhắn** (có tin giữa chừng), có thể đổi sang chỉ gửi một tin kết quả → cài skill từ hub (mặc định `chay-quang-cao-facebook` qua Zernio; có key Crawl API thì thêm `crawl-meta-ads`) → (tuỳ chọn `ZALO=1`) gắn **Zalo cá nhân** của khách (nick phụ) qua `hermes-zalo-plugin`, gửi QR cho người dùng quét → cài **Open WebUI** có HTTPS tại `https://<ip-gạch-ngang>.sslip.io` → kiểm tra thật rồi báo kết quả.
 
-Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "bàn giao bot", đưa IP VPS + key, "setup zalo cá nhân", "khách có nick phụ Zalo", hoặc muốn thêm/bớt Telegram ID / uid Zalo, đổi model, cập nhật skill trên một VPS đã cài.
+Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "bàn giao bot", đưa IP VPS + key, "setup zalo cá nhân", "khách có nick phụ Zalo", hoặc muốn thêm/bớt Telegram ID / uid Zalo, đổi model, cập nhật skill trên một VPS đã cài, hay "cài skill crawl quảng cáo Meta / crawl ads đối thủ" cho bot.
 
 **"setup tramagent"** nghĩa là: cài (hoặc chuyển) bot dùng model qua TramAgent, model `deepseek-v4.1-flash`, không dùng OpenRouter. Người dùng đưa key TramAgent `sk-...` thì điền vào `TRAMAGENT_API_KEY`, để trống `OPENROUTER_API_KEY` và `CHAT_MODEL`. Không đổi sang Claude Sonnet hay model khác trừ khi người dùng nói rõ. Xem mục "TramAgent" bên dưới.
 
@@ -42,7 +42,9 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `ZERNIO_API_KEY` | có nếu cài skill quảng cáo | `sk_...`, khách đã kết nối Meta Ads trong Zernio |
 | `CHAT_MODEL` | không | mặc định `deepseek-v4.1-flash` (TramAgent) hoặc `deepseek/deepseek-v4.1-flash` (OpenRouter) |
 | `IMAGE_MODEL` | không | mặc định `google/gemini-3.1-flash-lite-image` (model ảnh rẻ nhất). Chỉ dùng với OpenRouter |
+| `TRAM_CRAWL_KEY` | không | key Crawl API TramAgent `tc_...` (tramagent.com/crawl/keys). Có thì tự cài skill `crawl-meta-ads`. Xem mục "Crawl quảng cáo Meta" |
 | `SKILLS` | không | mặc định `chay-quang-cao-facebook`; id skill trong `manifest.json`, cách nhau dấu phẩy |
+| `HUB_REF` | không | nhánh hub để lấy skill, mặc định `main`. Chỉ đổi khi thử skill ở nhánh PR chưa merge |
 | `OPENWEBUI` | không | mặc định `1`: cài Open WebUI. `0` để bỏ qua |
 | `OPENWEBUI_DOMAIN` | không | mặc định `<ip-gạch-ngang>.sslip.io` (vd `151-246-182-155.sslip.io`). Đặt tên miền riêng nếu đã trỏ DNS |
 | `TELEGRAM_QUIET` | không | mặc định `0`: bot vừa làm vừa nhắn (có tin giữa chừng). `1`: im lặng, làm xong mới gửi 1 tin kết quả |
@@ -118,13 +120,29 @@ hermes config set model.default deepseek-v4.1-flash
 ```
 cộng dòng `TRAMAGENT_API_KEY=sk-...` trong `~/.hermes/.env`, rồi `systemctl --user restart hermes-gateway`. Kiểm bằng `hermes -z 'Trả lời: OK'` và `grep "provider=custom" ~/.hermes/logs/agent.log | tail -2`.
 
+## Crawl quảng cáo Meta (`crawl-meta-ads`)
+
+Skill `crawl-meta-ads` cho bot lấy quảng cáo từ Thư viện quảng cáo Meta qua Crawl API của TramAgent (tài liệu `https://tramagent.com/crawl-api`): theo từ khoá, theo trang đối thủ, chi tiết, lời thoại video, job chạy nền tới 5.000 quảng cáo, xuất CSV. Giá 150 ₫ mỗi lượt (~30 quảng cáo), lỗi và đọc lại không tính; trừ vào ví TramAgent dùng chung với key model.
+
+- Key là `tc_...` (khác key model `sk-...`), tạo ở tramagent.com/crawl/keys. Nên **một key mỗi khách** và đặt **mức chi tối đa**: chạm mức thì key đó trả 402 `key_limit`, key khác vẫn chạy.
+- Có `TRAM_CRAWL_KEY` trong file env thì `setup.sh` thử key (`GET /balance`, miễn phí), tự thêm `crawl-meta-ads` vào `SKILLS`, ghi key vào `~/.hermes/.env` dưới tên `TRAM_CRAWL_KEY`, rồi gọi thử `meta_crawl.py balance` trên VPS.
+- Skill khai báo `required_environment_variables: TRAM_CRAWL_KEY` nên Hermes cho lệnh của skill đọc biến này.
+- Người dùng không dán key vào chat; key chỉ nằm trong file env của khách (`chmod 600`) và `~/.hermes/.env`.
+
+**Thêm vào bot đang chạy** (không cài lại Hermes, không đổi model, Telegram, Zalo, `SOUL.md`):
+```
+bash scripts/them-skill.sh ~/khach/<ten-khach>.env crawl-meta-ads
+```
+File env chỉ cần `VPS_HOST` (đã vào được bằng SSH key) và `TRAM_CRAWL_KEY`. Script cài / cập nhật skill và ghi key; key đổi thì restart gateway, không đổi thì thôi. Chưa có key thì vẫn cài skill và in `CANH BAO`; điền key rồi chạy lại. `them-skill.sh` dùng được cho skill khác của hub, trừ lần đầu cài `chay-quang-cao-facebook` (cần `setup.sh` để cấu hình Zernio).
+
 ## Thử lại khi gọi model lỗi
 
 Nguồn model (qua TramAgent hay OpenRouter) hay lỗi theo từng đợt: 502, "model tạm không dùng được", treo rồi hỏng. Xen giữa vẫn có lượt chạy nhanh, nên thử lại thường cứu được câu trả lời. Script đặt `agent.api_max_retries 20` (Hermes mặc định 3) và `agent.auto_recovery_cycles 5`: hỏng 20 lần liền thì chờ 15/30/60/60/60 giây rồi làm lại, tối đa 5 vòng. Lỗi key sai (401), hết tiền (402), chưa thêm model (404) không thử lại. Đổi bằng `API_MAX_RETRIES` / `AUTO_RECOVERY_CYCLES` trong file env. Đánh đổi: lúc nguồn sập lâu, khách chờ lâu hơn mới nhận báo lỗi.
 
 ## Việc hay gặp sau này
 
-- **Thêm/bớt Telegram ID, đổi model, đổi key, thêm skill:** sửa file env của khách rồi chạy lại bước 3. Script ghi đè giá trị cũ, giữ `settings.json` của skill.
+- **Thêm/bớt Telegram ID, đổi model, đổi key:** sửa file env của khách rồi chạy lại bước 3. Script ghi đè giá trị cũ, giữ `settings.json` của skill.
+- **Chỉ thêm / cập nhật skill** (vd `crawl-meta-ads`), kể cả trên VPS không cài bằng skill này: `bash scripts/them-skill.sh ~/khach/<ten-khach>.env <skill-id,...>`. Không đụng model, Telegram, Zalo.
 - **Thêm người được nhắn bot Zalo:** nhờ họ nhắn (hoặc @tag nick phụ trong nhóm) một tin, rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env` để liệt kê người vừa nhắn (tên, uid, đã được nhắn chưa), rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env <uid>` để thêm và restart gateway. Plugin bỏ qua người lạ **im lặng**, log không có `Unauthorized`, nên "bot không trả lời" thì việc đầu tiên là chạy lệnh liệt kê. Tin gửi trước khi được thêm không được xử lý lại, người đó phải nhắn lại.
 - **Zalo mất đăng nhập** (`curl -s 127.0.0.1:8787/health` có `loggedIn:false`): chạy lại bước 3 với `ZALO=1`, script tự thử cookie cũ, không được thì gửi QR mới. Lý do rớt: `tail ~/.hermes-zalo/bridge.log`.
 - **Ai đã nhắn bot:** `ssh <vps> 'grep -h "inbound message: platform=telegram" ~/.hermes/logs/gateway.log* | tail -20; grep -h "Blocked unauthorized" ~/.hermes/logs/gateway.log* | tail'`. Người bị chặn trước khi được thêm phải nhắn lại.
@@ -134,8 +152,10 @@ Nguồn model (qua TramAgent hay OpenRouter) hay lỗi theo từng đợt: 502, 
 
 ## Script làm gì (để giải thích khi được hỏi)
 
-`scripts/setup.sh` (máy vận hành): kiểm key TramAgent (model có trên key) hoặc key OpenRouter + hạn mức, `getMe` Telegram, model có trên OpenRouter → cài SSH key (paramiko, dự phòng `sshpass`) → đẩy `scripts/remote.sh` kèm biến bí mật qua stdin ssh.
+`scripts/setup.sh` (máy vận hành): kiểm key TramAgent (model có trên key) hoặc key OpenRouter + hạn mức, key Crawl API (nếu có), `getMe` Telegram, model có trên OpenRouter → cài SSH key (paramiko, dự phòng `sshpass`) → đẩy `scripts/remote.sh` kèm biến bí mật qua stdin ssh.
 
-`scripts/remote.sh` (trên VPS): cài Hermes bằng installer chính thức (`--skip-setup`) → ghi `~/.hermes/.env` (TramAgent hoặc OpenRouter, Telegram token, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_HOME_CHANNEL`, Zernio) → `hermes config set` model chat (TramAgent: `custom_providers` + `custom:tramagent`, gỡ OpenRouter; OpenRouter: model chat + `image_gen`) → clone hub, chép skill vào `~/.hermes/skills/<category>/<id>` → skill quảng cáo: `execution: zernio`, `check`, `accounts --write`, đặt tài khoản mặc định nếu chỉ có một → dừng gateway tạm do `hermes chat` sinh ra, `hermes gateway install` (systemd user + linger), chờ log `telegram connected`.
+`scripts/remote.sh` (trên VPS): cài Hermes bằng installer chính thức (`--skip-setup`) → ghi `~/.hermes/.env` (TramAgent hoặc OpenRouter, Telegram token, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_HOME_CHANNEL`, Zernio) → `hermes config set` model chat (TramAgent: `custom_providers` + `custom:tramagent`, gỡ OpenRouter; OpenRouter: model chat + `image_gen`) → clone hub (nhánh `HUB_REF`), chép skill vào `~/.hermes/skills/<category>/<id>` (hàm dùng chung ở `scripts/skills-lib.sh`, ghép trước `remote.sh` khi đẩy qua ssh) → skill quảng cáo: `execution: zernio`, `check`, `accounts --write`, đặt tài khoản mặc định nếu chỉ có một → `crawl-meta-ads`: thử key Crawl API → dừng gateway tạm do `hermes chat` sinh ra, `hermes gateway install` (systemd user + linger), chờ log `telegram connected`.
+
+`scripts/them-skill.sh` (máy vận hành): thử key Crawl API nếu có → đẩy `skills-lib.sh` + đoạn cài skill qua ssh: ghi `TRAM_CRAWL_KEY` / `ZERNIO_API_KEY` vào `~/.hermes/.env`, chép skill, thử key, restart gateway chỉ khi `.env` đổi.
 
 `scripts/openwebui.sh` (trên VPS, chạy sau `remote.sh`): bật API server Hermes (`API_SERVER_ENABLED`, `API_SERVER_KEY` ngẫu nhiên, chỉ nghe `127.0.0.1:8642`) → cài Docker nếu chưa có → chạy `open-webui` (host network, chỉ nghe `127.0.0.1:3000`, tự tạo admin bằng `WEBUI_ADMIN_EMAIL/PASSWORD`, tắt đăng ký, `ENABLE_PERSISTENT_CONFIG=false` để env luôn thắng) → đăng nhập thử bằng admin → chạy `caddy` làm HTTPS tự động cho `<ip>.sslip.io` → chờ `https://<domain>/health` trả về 200.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Cai Hermes Agent len VPS cua khach: SSH key, model qua TramAgent hoac OpenRouter, Telegram va/hoac Zalo ca nhan, Zernio, skill tu hub.
+# Cai Hermes Agent len VPS cua khach: SSH key, model qua TramAgent hoac OpenRouter, Telegram va/hoac Zalo ca nhan, Zernio, Crawl API, skill tu hub.
 # Dung: bash scripts/setup.sh <khach.env> [--check-only]
 # Bi mat chi di qua stdin cua ssh, khong nam tren dong lenh (ps) hay trong log.
 set -euo pipefail
@@ -35,6 +35,8 @@ else
   IMAGE_MODEL="${IMAGE_MODEL:-google/gemini-3.1-flash-lite-image}"
 fi
 SKILLS="${SKILLS:-chay-quang-cao-facebook}"
+# Co key Crawl API (tc_...) thi tu cai them skill crawl quang cao Meta.
+if [ -n "${TRAM_CRAWL_KEY:-}" ]; then case ",$SKILLS," in *,crawl-meta-ads,*) ;; *) SKILLS="$SKILLS,crawl-meta-ads";; esac; fi
 OPENWEBUI="${OPENWEBUI:-1}"          # 1 = cai Open WebUI (HTTPS qua sslip.io); 0 = bo qua
 TELEGRAM_QUIET="${TELEGRAM_QUIET:-0}" # 0 = vua lam vua nhan (tin giua chung); 1 = chi gui 1 tin ket qua
 ZALO="${ZALO:-0}"                     # 1 = gan Zalo ca nhan (nick phu) qua hermes-zalo-plugin
@@ -43,6 +45,7 @@ for v in $REQ; do
   [ -n "${!v:-}" ] || die "$v dang trong trong $ENV_FILE"
 done
 case ",$SKILLS," in *,chay-quang-cao-facebook,*) [ -n "${ZERNIO_API_KEY:-}" ] || die "SKILLS co chay-quang-cao-facebook nhung ZERNIO_API_KEY trong";; esac
+case ",$SKILLS," in *,crawl-meta-ads,*) [ -n "${TRAM_CRAWL_KEY:-}" ] || die "SKILLS co crawl-meta-ads nhung TRAM_CRAWL_KEY trong (key tc_... o tramagent.com/crawl/keys)";; esac
 
 # Gop ID mac dinh + ID khach, bo trung, chi giu so.
 ALLOWED_IDS="$(echo "$DEFAULT_TELEGRAM_IDS,${CUSTOMER_TELEGRAM_IDS:-}" | tr -s ', ' '\n' | grep -E '^[0-9]+$' | awk '!s[$0]++' | paste -sd, -)"
@@ -69,6 +72,14 @@ else
   python3 -c 'import json,sys
 d=json.loads(sys.argv[1])["data"]; lim=d.get("limit"); rem=d.get("limit_remaining"); per=d.get("limit_reset") or "tong"
 print("  OpenRouter: OK, han muc", "khong gioi han" if lim is None else "$%s (%s), con $%s" % (lim, per, rem))' "$OR_JSON"
+fi
+if [ -n "${TRAM_CRAWL_KEY:-}" ]; then
+  # GET /balance: mien phi, chi de thu key Crawl API.
+  CR_CODE="$(curl -sS -o /tmp/crawl-bal.$$ -w '%{http_code}' https://tramagent.com/api/crawl/v1/balance -H "Authorization: Bearer $TRAM_CRAWL_KEY")" || die "khong goi duoc Crawl API TramAgent"
+  CR_JSON="$(cat /tmp/crawl-bal.$$)"; rm -f /tmp/crawl-bal.$$
+  [ "$CR_CODE" = "401" ] && die "TRAM_CRAWL_KEY sai, da xoa hoac dang tat (401)"
+  [ "$CR_CODE" = "200" ] || die "Crawl API tra HTTP $CR_CODE: $CR_JSON"
+  echo "  Crawl Meta Ads: OK, $CR_JSON"
 fi
 BOT_USERNAME=""
 if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
@@ -156,12 +167,12 @@ step "3-5/5 Cai Hermes, cau hinh, bat gateway (chay tren VPS)"
   echo "export PROVIDER=$(q "$PROVIDER") TRAMAGENT_URL=$(q "$TRAMAGENT_URL")"
   echo "export OPENROUTER_API_KEY=$(q "${OPENROUTER_API_KEY:-}") TRAMAGENT_API_KEY=$(q "${TRAMAGENT_API_KEY:-}")"
   echo "export TELEGRAM_BOT_TOKEN=$(q "${TELEGRAM_BOT_TOKEN:-}")"
-  echo "export ZERNIO_API_KEY=$(q "${ZERNIO_API_KEY:-}")"
+  echo "export ZERNIO_API_KEY=$(q "${ZERNIO_API_KEY:-}") TRAM_CRAWL_KEY=$(q "${TRAM_CRAWL_KEY:-}")"
   echo "export ALLOWED_IDS=$(q "$ALLOWED_IDS")"
   echo "export HOME_CHANNEL=$(q "${ALLOWED_IDS%%,*}")"
-  echo "export CHAT_MODEL=$(q "$CHAT_MODEL") IMAGE_MODEL=$(q "$IMAGE_MODEL") SKILLS=$(q "$SKILLS")"
+  echo "export CHAT_MODEL=$(q "$CHAT_MODEL") IMAGE_MODEL=$(q "$IMAGE_MODEL") SKILLS=$(q "$SKILLS") HUB_REF=$(q "${HUB_REF:-main}")"
   echo "export TELEGRAM_QUIET=$(q "$TELEGRAM_QUIET") VPS_HOST=$(q "$VPS_HOST") OPENWEBUI_DOMAIN=$(q "${OPENWEBUI_DOMAIN:-}")"
-  cat "$HERE/remote.sh"
+  cat "$HERE/skills-lib.sh" "$HERE/remote.sh"
   if [ "$OPENWEBUI" = "1" ]; then echo; cat "$HERE/openwebui.sh"; fi
 } | tr -d '\r' | ssh "${SSH_OPTS[@]}" "$TARGET" 'bash -s'
 
