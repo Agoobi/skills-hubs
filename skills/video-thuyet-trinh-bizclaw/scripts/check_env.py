@@ -20,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import SKILL_DIR, engine_dir, github_token, load_settings, vieneu_key  # noqa: E402
+from common import SKILL_DIR, deploy_key, engine_dir, git_ssh_env, github_token, load_settings, vieneu_key  # noqa: E402
 
 VIENEU_BASE = "https://api.vieneu.io/api/v1"
 
@@ -49,12 +49,27 @@ def version(cmd: list[str]) -> str | None:
 
 
 def check_github(settings: dict, report: dict) -> None:
-    token, source = github_token()
     repo = settings.get("github_repo", "Agoobi/9bizclaw")
+    key, key_source = deploy_key()
+    if key:
+        env, path = git_ssh_env(key)
+        try:
+            out = subprocess.run(["git", "ls-remote", f"git@github.com:{repo}.git", "HEAD"], env=env,
+                                 capture_output=True, text=True, timeout=60)
+        finally:
+            path.unlink(missing_ok=True)
+        if out.returncode == 0 and out.stdout.strip():
+            report["github"] = {"repo": repo, "via": "deploy key", "key_from": key_source, "head": out.stdout.split()[0][:7]}
+            return
+        report["problems"].append(
+            f"Deploy key ({key_source}) không kéo được {repo}: {out.stderr.strip()[:200]} "
+            "Kiểm tra khoá đã được thêm vào repo (Settings → Deploy keys) và đúng file khoá riêng.")
+        return
+    token, source = github_token()
     if not token:
         report["problems"].append(
-            "Thiếu key GitHub. Đặt biến GITHUB_TOKEN (token có quyền đọc repo "
-            f"{repo}), hoặc đăng nhập `gh auth login` trên máy này.")
+            "Thiếu key GitHub. Đặt BIZCLAW_DEPLOY_KEY (đường dẫn file deploy key chỉ đọc của repo "
+            f"{repo}), hoặc GITHUB_TOKEN có quyền đọc repo, hoặc đăng nhập `gh auth login`.")
         return
     status, body = http(f"https://api.github.com/repos/{repo}",
                         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",

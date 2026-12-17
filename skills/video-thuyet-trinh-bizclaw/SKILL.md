@@ -21,10 +21,13 @@ Skill dựng là `dung-video-tho-nhan-vat-dan` (≥ 0.2.0, có thân vest). Skil
 
 ## Cài đặt (một lần)
 
-1. Copy `settings.example.json` thành `settings.json` (đã `.gitignore`). Chọn `voice` (`"vieneu:<id>"`, ví dụ giọng có sẵn `Chí Khang` hoặc giọng clone `clone_…` của chủ kênh), `run.mode`.
-2. Đặt key:
-   - `GITHUB_TOKEN`: token có quyền **đọc** repo `Agoobi/9bizclaw` (fine-grained: Contents read-only). Hoặc đăng nhập `gh auth login`.
-   - `VIENEU_API_KEY`: key tài khoản VieNeu **đang còn gói Developer** và sở hữu giọng đã chọn (giọng clone chỉ chạy với key của đúng tài khoản đã clone).
+1. Copy `settings.example.json` thành `settings.json` (đã `.gitignore`). Giọng mặc định là **Giọng Khang** (clone `vieneu:clone_a78c224a-…`, chỉ chạy với key VieNeu của tài khoản chủ kênh); đổi sang giọng có sẵn như `vieneu:Chí Khang` nếu dùng key khác. Chọn `run.mode`.
+2. Đặt key (biến môi trường; không dán key vào chat):
+   - **Key GitHub để kéo source**, một trong ba, ưu tiên theo thứ tự:
+     - `BIZCLAW_DEPLOY_KEY`: deploy key **chỉ đọc** của repo `Agoobi/9bizclaw` — đường dẫn tới file khoá riêng, hoặc nội dung khoá. Để file ở `~/.ssh/bizclaw_video_deploy` thì không cần đặt biến.
+     - `GITHUB_TOKEN`: token có quyền đọc repo (fine-grained: Contents read-only).
+     - Đã đăng nhập `gh auth login` bằng tài khoản có quyền repo.
+   - `VIENEU_API_KEY`: key tài khoản VieNeu **đang còn gói Developer** và sở hữu giọng đã chọn.
 3. Cài Playwright để quay: `cd scripts/rec && npm i && npx playwright install chromium`.
 4. `run.mode`:
    - `"local"`: chạy demo ngay trên máy, cần `docker`, `pnpm`, `bash` (Windows dùng Git Bash).
@@ -77,7 +80,7 @@ Mặc định doanh nhân: vest xanh than, sơ mi trắng, cà vạt đỏ đô,
 
 ## Khi có lỗi
 
-- `check_env` báo key GitHub 404: token chưa được cấp repo `Agoobi/9bizclaw`.
+- `check_env` báo key GitHub 404: token chưa được cấp repo `Agoobi/9bizclaw`. Deploy key báo `Permission denied`: khoá chưa được thêm vào repo (Settings → Deploy keys) hoặc sai file khoá riêng.
 - VieNeu `Invalid or revoked API key` / `GRANT_INACTIVE` / `Cloned voice … not found`: key bị thu hồi / gói hết hạn / giọng clone thuộc tài khoản khác. Chủ kênh phải sửa key; báo rõ, đừng đoán.
 - `bizclaw.py up` lỗi ở build: xem log trong `<run.local_dir>/tmp/` (mode ssh: `run.remote_dir`). Windows báo `path length … exceeds max length`: để `run.local_dir` ở đường dẫn ngắn (mặc định `~/bizclaw-video`).
 - Đăng nhập "Có lỗi xảy ra": DB chưa migrate theo source mới → `bizclaw.py reset`.
