@@ -109,7 +109,7 @@
       "category": "marketing",
       "icon": "search",
       "tags": ["meta-ads", "facebook-ads", "ads-library", "crawl", "doi-thu", "tramagent"],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "agents": ["hermes"],
       "requires": { "toolsets": ["terminal"], "env": ["TRAM_CRAWL_KEY"] },
       "featured": false
