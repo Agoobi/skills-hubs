@@ -79,19 +79,24 @@ else
   echo "  Model chat: $CHAT_MODEL | Model anh: $IMAGE_MODEL"
 fi
 
-# --- Cach nhan tin Telegram: mac dinh vua lam vua nhan (tin giua chung); TELEGRAM_QUIET=1 = chi 1 tin ket qua ---
+# --- Cach nhan tin: mac dinh vua lam vua nhan (tin giua chung, ca Telegram lan Zalo); TELEGRAM_QUIET=1 = Telegram chi 1 tin ket qua ---
+SOUL="$HOME/.hermes/SOUL.md"; touch "$SOUL"
+# Go loi dan cua lan cai truoc (dong danh dau + dong ngay sau), roi ghi lai theo che do hien tai.
+sed -i '/<!-- MOC-IM-LANG -->/,+1d; /<!-- NHAN-GIUA-CHUNG -->/,+1d' "$SOUL"
+_c="$(cat "$SOUL")"; printf '%s' "$_c" >"$SOUL"   # bo dong trong thua o cuoi, chay lai nhieu lan khong phinh file
+if [ "$HAS_TG" = "1" ] && [ "${TELEGRAM_QUIET:-0}" = "1" ]; then
+  INTERIM=false
+  printf '\n\n<!-- MOC-IM-LANG -->\nTrên Telegram: làm xong rồi mới nhắn một lần. Không nhắn từng bước, không kể quá trình suy nghĩ, không báo "đang làm". Việc dài thì cứ làm, hệ thống tự hiện trạng thái chờ.\n' >>"$SOUL"
+  echo "  Telegram: che do yen lang (1 tin ket qua, tien do gom 1 bong bong tu xoa)"
+else
+  INTERIM=true
+  # SOUL mac dinh cua Hermes dan "no narrating tool calls": DeepSeek theo dung cau nay, goi tool ma khong viet chu nao,
+  # khach cho im lang toi 10 phut (do tren mot VPS: 57/57 luot goi tool khong kem chu). Bo cau do, dan nguoc lai.
+  sed -i 's/, no narrating tool calls the user can see\././' "$SOUL"
+  printf '\n\n<!-- NHAN-GIUA-CHUNG -->\n%s\n' 'QUY TẮC BẮT BUỘC: mỗi lượt gọi công cụ PHẢI có kèm một câu ngắn tiếng Việt ở phần nội dung (không chỉ trong phần suy nghĩ), nói cho người dùng biết mình sắp làm gì, ví dụ "Em đang lấy số liệu quảng cáo 7 ngày qua…", "Xong phần chi phí, giờ em xem tới bài viết…". Người dùng thấy các câu này ngay trên Telegram/Zalo trong lúc chờ, nên không bao giờ gọi công cụ mà để trống nội dung. Mỗi câu một việc, không lặp lại, không ghi tên lệnh hay tên công cụ. Kết quả cuối vẫn gửi đầy đủ như bình thường.' >>"$SOUL"
+  echo "  Cach nhan: vua lam vua nhan (moi buoc mot cau ngan)"
+fi
 if [ "$HAS_TG" = "1" ]; then
-  SOUL="$HOME/.hermes/SOUL.md"; touch "$SOUL"
-  # Go cau dan "lam xong moi nhan mot lan" cua lan cai truoc (dong danh dau + dong ngay sau), che do im lang thi ghi lai ben duoi.
-  sed -i '/<!-- MOC-IM-LANG -->/,+1d' "$SOUL"
-  if [ "${TELEGRAM_QUIET:-0}" = "1" ]; then
-    INTERIM=false
-    printf '\n\n<!-- MOC-IM-LANG -->\nTrên Telegram: làm xong rồi mới nhắn một lần. Không nhắn từng bước, không kể quá trình suy nghĩ, không báo "đang làm". Việc dài thì cứ làm, hệ thống tự hiện trạng thái chờ.\n' >>"$SOUL"
-    echo "  Telegram: che do yen lang (1 tin ket qua, tien do gom 1 bong bong tu xoa)"
-  else
-    INTERIM=true
-    echo "  Telegram: vua lam vua nhan (tin giua chung)"
-  fi
   for kv in tool_progress=off interim_assistant_messages=$INTERIM show_reasoning=false busy_ack_detail=false \
             suppress_warning_notifications=true cleanup_progress=true long_running_notifications=true; do
     hermes config set "display.platforms.telegram.${kv%%=*}" "${kv#*=}" >/dev/null
