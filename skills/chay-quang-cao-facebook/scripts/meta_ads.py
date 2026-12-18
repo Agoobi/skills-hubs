@@ -193,6 +193,20 @@ def zernio_meta_accounts(api):
     return [a for a in accts if a.get("platform") == "metaads"]
 
 
+def zernio_pages(api):
+    """Page Facebook da ket noi trong Zernio. Page la mot ket noi rieng (platform 'facebook'),
+    khong nam trong ket noi Quang cao Meta; page id o cuoi platformUserId ('<user>:page:<page_id>')."""
+    pages = {}
+    for a in api.get("accounts").get("accounts", []):
+        if a.get("platform") != "facebook" or a.get("isActive") is False:
+            continue
+        uid = str(a.get("platformUserId") or "")
+        pid = (a.get("metadata") or {}).get("pageId") or (uid.split(":page:", 1)[1] if ":page:" in uid else "")
+        if pid:
+            pages[str(pid)] = a.get("displayName") or a.get("username")
+    return pages
+
+
 # ---------- check ----------
 def cmd_check(cfg, args):
     mode = mode_of(cfg, args)
@@ -257,6 +271,9 @@ def cmd_accounts(cfg, args):
                                   "has_payment_method": a.get("billingStatus") == "ok",
                                   "min_daily_budget": a.get("minimumDailyBudget"), "selectable": a.get("selectable"),
                                   "zernio_account_id": conn["_id"], "sources": ["zernio"]}
+        pages = zernio_pages(api)
+        if not pages:
+            notes.append("Zernio chua co ket noi Facebook Page nao (Connections > Ket noi moi > Facebook).")
         notes.append("Zernio chi thay tai khoan nam trong lua chon cua ket noi; token BM co the thay nhieu hon.")
     accounts = sorted(found.values(), key=lambda a: a["id"])
     if args.write:
@@ -265,6 +282,8 @@ def cmd_accounts(cfg, args):
                                                      for a in accounts]
         if pages:
             cfg.setdefault("pages", {})
+            # bo dong mau cua settings.example.json (page_id "ID_FANPAGE") khi da co Page that
+            cfg["pages"] = {k: v for k, v in cfg["pages"].items() if str(v.get("page_id", "")).isdigit()}
             known = {p.get("page_id") for p in cfg["pages"].values()}
             for pid, name in pages.items():
                 if pid not in known:
