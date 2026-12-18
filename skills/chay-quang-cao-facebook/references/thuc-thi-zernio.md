@@ -13,7 +13,7 @@ Cùng quy trình, cùng Gate, cùng quy tắc với đường BM (`thuc-thi-bm-a
 ## 1. Chuẩn bị kết nối
 
 1. Tạo API key ở `https://zernio.com/dashboard/api-keys` (dạng `sk_` + 64 ký tự hex). Đặt vào env `ZERNIO_API_KEY`.
-2. Kết nối Meta Ads (loại `metaads`, đăng nhập business) và chọn tài khoản quảng cáo, Page.
+2. Kết nối Meta Ads (loại `metaads`, đăng nhập business) và chọn tài khoản quảng cáo. Page là **một kết nối riêng** loại `facebook` (Connections → Kết nối mới → Facebook): `accounts` đọc Page từ đó, page id nằm cuối `platformUserId` (`<user>:page:<page_id>`).
 3. `check` → `accounts --write`. `401 / invalid_token` = key bị thu hồi, tạo key mới.
 4. Dùng qua MCP (Hermes): `mcp_servers.zernio.url: https://mcp.zernio.com/mcp`, header `Authorization: Bearer <key>`. ~118 tool quảng cáo **không** nằm ở tầng trên cùng: gọi qua `call_tool(name="<tool>", arguments={...})`, tìm tool bằng `call_tool(name="search_tools", arguments={"query": "..."})`. Tham số tool là **snake_case**; REST là **camelCase**. Thiếu MCP thì gọi REST trực tiếp `https://zernio.com/api/v1` với `Authorization: Bearer <key>`.
 

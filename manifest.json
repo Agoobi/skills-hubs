@@ -96,7 +96,7 @@
       "category": "marketing",
       "icon": "megaphone",
       "tags": ["facebook-ads", "meta-ads", "zernio", "business-manager", "report"],
-      "version": "0.1.0",
+      "version": "0.1.1",
       "agents": ["hermes"],
       "requires": { "toolsets": ["web", "terminal"], "env": ["FACEBOOK_ACCESS_TOKEN"], "env_alternatives": [["ZERNIO_API_KEY"]] },
       "featured": false

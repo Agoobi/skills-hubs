@@ -1,7 +1,7 @@
 ---
 name: chay-quang-cao-facebook
 description: Lên kế hoạch, dựng PAUSED, báo cáo quảng cáo Facebook.
-version: 0.1.0
+version: 0.1.1
 author: Agoobi
 license: MIT
 metadata:
