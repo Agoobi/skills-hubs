@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.6.0
+version: 0.6.1
 author: Agoobi
 license: MIT
 metadata:
@@ -27,6 +27,20 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 5. Không đụng vào quảng cáo của khách: setup chỉ đọc (`check`, `accounts`), không tạo/bật camp.
 6. **Zalo: không bao giờ chép uid giữa các VPS.** uid Zalo tương đối theo từng nick: cùng một người, nhìn từ hai nick phụ khác nhau là hai uid khác nhau (đã gặp: người vận hành là `407658771750743625` ở nick này, `1529073626665582316` ở nick khác, nên bot im lặng). Người được nhắn bot thì cho bằng **số điện thoại** (`CUSTOMER_ZALO_PHONES`, script tự tra uid qua chính nick phụ), hoặc lấy uid từ log của **chính VPS đó** bằng `zalo-allow.sh`.
 7. **Zalo: chạy `setup.sh` ở chế độ nền** (Bash `run_in_background`) và đọc output khi có thông báo: mỗi dòng `ZALO_QR: <file>` mới là một QR mới, **gửi file ảnh đó cho người dùng ngay** (SendUserFile). QR ra trước khi cài Hermes, khoảng 1 phút sau khi chạy, và sống ~1–2 phút; bridge tự làm mới và script tự tải lại. Người dùng báo "đã quét" mà output chưa có `ZALO_SCANNED` thì chưa vào: không tin lời báo, xem `~/.hermes-zalo/bridge.log`.
+8. **Không thử tốn tiền của khách.** Key là tiền của khách: mọi lượt gọi model, tạo ảnh, crawl đều trừ ví TramAgent / OpenRouter của khách. Setup chỉ dùng kiểm tra **miễn phí** (bảng dưới). Không tự chạy `hermes -z`, `hermes chat`, không nhờ bot tạo ảnh, không chạy `meta_crawl.py search|pages|company|ad|transcript|job-create` để "thử cho chắc". Người dùng nói rõ muốn thử thật thì báo giá trước, chạy **một** lượt rẻ nhất, rồi dừng.
+
+### Kiểm tra miễn phí (đủ để báo "xong")
+
+| Phần | Cách kiểm, không tốn tiền |
+|---|---|
+| Key TramAgent + model | `GET https://ai-gateway.tramagent.com/v1/models` có `deepseek-v4.1-flash` (và `gpt-image-2` nếu bật tạo ảnh) |
+| Key Crawl API | `GET https://tramagent.com/api/crawl/v1/balance` trả 200, hoặc `meta_crawl.py balance` |
+| Telegram | `getMe` |
+| Cấu hình Hermes | `grep -A4 "^model:\|^image_gen:" ~/.hermes/config.yaml` đúng provider, model, `supports_vision` |
+| Gateway, kênh | `systemctl is-active hermes-gateway`, log có `telegram connected` / `✓ zalo connected`, `curl -s 127.0.0.1:8787/health` có `loggedIn:true` |
+| Model chạy thật | Đợi tin nhắn thật đầu tiên của khách rồi xem `grep "provider=custom" ~/.hermes/logs/agent.log \| tail -2`, không tự gửi tin thử |
+
+Đã gặp (2026-12-19): agent tự thử chat, đọc ảnh, tạo ảnh `gpt-image-2` và crawl "cà phê" để "cho chắc", tốn gần 700 ₫ ví khách dù kiểm tra miễn phí ở trên đã đủ kết luận. Giá tham khảo để báo khi người dùng muốn thử: chat ~16 ₫/lượt, tạo ảnh `gpt-image-2` ~96–180 ₫/ảnh, crawl 150 ₫/trang.
 
 ## Đầu vào cần hỏi (gom một lượt)
 
@@ -118,7 +132,28 @@ hermes config set model.provider custom:tramagent
 hermes config set model.base_url https://ai-gateway.tramagent.com/v1
 hermes config set model.default deepseek-v4.1-flash
 ```
-cộng dòng `TRAMAGENT_API_KEY=sk-...` trong `~/.hermes/.env`, rồi `systemctl --user restart hermes-gateway`. Kiểm bằng `hermes -z 'Trả lời: OK'` và `grep "provider=custom" ~/.hermes/logs/agent.log | tail -2`.
+cộng dòng `TRAMAGENT_API_KEY=sk-...` trong `~/.hermes/.env`, rồi `systemctl --user restart hermes-gateway`. Kiểm bằng bảng "Kiểm tra miễn phí" ở mục Quy tắc (không dùng `hermes -z`, mỗi lượt là tiền của khách); khi khách nhắn tin thật thì `grep "provider=custom" ~/.hermes/logs/agent.log | tail -2`.
+
+### Đọc ảnh (OCR) và tạo ảnh qua TramAgent
+
+Bot không cần model thứ hai cho hai việc này (đã kiểm trên Hermes v1.0.5):
+- **Đọc ảnh / OCR:** `deepseek-v4.1-flash` đọc được ảnh (trang model TramAgent ghi "Đọc ảnh"; TramAgent không có endpoint OCR riêng). Hermes không tự biết điều này với provider custom, nên phải bật: `hermes config set model.supports_vision true`. Thiếu dòng này thì ảnh khách gửi không tới được model.
+- **Tạo ảnh `gpt-image-2`:** chỉ khi `/v1/models` của key có `gpt-image-2` (khách bấm "Thêm vào key" trên tramagent.com). Plugin `image_gen` OpenAI của Hermes dùng chung địa chỉ và key với provider `tramagent`, không cần thêm key:
+  ```
+  hermes config set image_gen.provider openai
+  hermes config set image_gen.openai.provider tramagent
+  hermes config set image_gen.openai.model gpt-image-2-medium
+  ```
+  Key không có `gpt-image-2` thì giữ như script đang làm (gỡ `image_gen`, bot không tạo ảnh). Kiểm bằng `/v1/models` và `grep -A4 "^image_gen:" ~/.hermes/config.yaml`, không tạo ảnh thử.
+- `remote.sh` hiện chưa tự làm hai bước này: làm tay như trên sau khi `setup.sh` in `XONG`, rồi restart gateway.
+
+### VPS đã cài Hermes từ trước (Coquifly / dịch vụ hệ thống)
+
+Trước khi chạy `setup.sh` trên VPS người dùng đưa, xem đã có gì: `which hermes; systemctl list-units --all --no-pager | grep -i hermes; systemctl --user list-units --all --no-pager | grep -i hermes`. Có `hermes-gateway.service` ở mức **hệ thống** (kèm `hermes-mgmt`, `hermes-dashboard`, `hermes-rag`, Caddy) là bản cài kiểu Coquifly, không phải bản của skill này:
+- **Không chạy lại `setup.sh` đầy đủ** (nó cài gateway `systemctl --user` song song, hai gateway giành tin nhắn). Chỉ đổi phần được nhờ: chuyển model bằng các lệnh `hermes config set` ở trên, thêm skill bằng `them-skill.sh`.
+- Sao lưu trước khi sửa: `cp config.yaml config.yaml.bak-<việc>-$(date +%Y%m%d%H%M)`, tương tự `.env` (`chmod 600`).
+- Restart bằng `systemctl restart hermes-gateway` (không `--user`). `them-skill.sh` chỉ restart service `--user`, nên với bản cài này nó in "khong thay service", phải tự restart.
+- Kiểm Zalo vẫn nối sau restart: log `✓ zalo connected`.
 
 ## Crawl quảng cáo Meta (`crawl-meta-ads`)
 
