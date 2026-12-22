@@ -4,7 +4,7 @@
 #             bridge; bridge tu ra QR. In "ZALO_QR_READY" hoac "ZALO_LOGGED_IN".
 #   status  : in 1 dong "ZALO_STATE <logged_in|waiting|dead> <mtime qr>"
 #   finish  : (sau khi Hermes da cai) chep adapter vao ~/.hermes, ghi ZALO_*, tra uid tu so dien thoai,
-#             restart gateway, cho log "Zalo: connected".
+#             bat cong cu cho kenh Zalo, restart gateway, cho log "Zalo: connected".
 # Chay lai an toan: da dang nhap thi khong ra QR nua.
 set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"
@@ -106,7 +106,44 @@ print(u.get("uid") or u.get("userId") or "", (u.get("display_name") or u.get("za
   done
   SOUL="$HOME/.hermes/SOUL.md"; touch "$SOUL"
   grep -q "MOC-ZALO" "$SOUL" || printf '\n\n<!-- MOC-ZALO -->\nTrên Zalo: trả lời bằng tiếng Việt, ngắn gọn; làm xong rồi mới nhắn một lần, không kể từng bước.\n' >>"$SOUL"
+  # Co skill Facebook thi dan bot dung skill: hoi chung chung ("ket noi fanpage chua") thi model hay tra loi
+  # "khong co quyen" ma chua kiem tra, hoac goi nham tool zalo_*. Viet lai moi lan chay theo skill dang co.
+  sed -i '/<!-- MOC-FACEBOOK -->/,+1d' "$SOUL"; _c="$(cat -s "$SOUL")"; printf '%s\n' "$_c" >"$SOUL"
+  has_skill() { ls -d "$HOME"/.hermes/skills/*/"$1" >/dev/null 2>&1; }
+  FB=""
+  if has_skill chay-quang-cao-facebook; then
+    FB="Hỏi về quảng cáo Meta/Facebook hoặc tài khoản quảng cáo, fanpage đã kết nối chưa: đọc skill \`chay-quang-cao-facebook\` rồi chạy \`check\` và \`accounts\` của skill."
+  fi
+  if has_skill viet-bai-facebook-fanpage; then
+    FB="$FB Viết bài, đăng bài, quyền đăng bài lên fanpage: đọc skill \`viet-bai-facebook-fanpage\` rồi chạy \`check\` của skill."
+  fi
+  if [ -n "$FB" ]; then
+    printf '\n<!-- MOC-FACEBOOK -->\n%s Không dùng công cụ zalo_* cho việc của Facebook. Không nói "chưa kết nối" hay "không có quyền" khi chưa chạy kiểm tra.\n' "${FB# }" >>"$SOUL"
+  fi
   echo "  Zalo: uid duoc nhan bot = ${IDS:-(chua co ai)} | nhom = ${ZALO_GROUP_MODE:-mention}"
+
+  # Hermes KHONG bat san cong cu nao cho kenh den tu plugin nhu Zalo (Telegram thi co): bot chi con tool nhan tin,
+  # khong doc duoc skill, khong chay duoc script. Chi bat mot lan cho moi danh sach (nho trong $TMARK), de chay lai
+  # setup khong bat lai cong cu ma nguoi van hanh da co y tat.
+  TOOLS="${ZALO_TOOLS:-skills,terminal,file,web,browser,code_execution,vision,image_gen,tts,todo,memory,session_search,clarify,delegation,cronjob}"
+  TOOLS="$(echo "$TOOLS" | tr -s ', ' ' ')"; TMARK="$HOME/.hermes/.zalo-tools"
+  if [ "$TOOLS" = "none" ]; then echo "  Zalo: ZALO_TOOLS=none, khong doi cong cu"
+  else
+    if [ "$(cat "$TMARK" 2>/dev/null || true)" != "$TOOLS" ]; then
+      # shellcheck disable=SC2086
+      TOUT="$(hermes tools enable --platform zalo $TOOLS </dev/null 2>&1 || true)"
+    fi
+    # `tools enable` tra ma 0 ca khi ten sai: phai doc lai danh sach that.
+    TLIST="$(hermes tools list --platform zalo </dev/null 2>&1 || true)"; MISS=""; GOT=""
+    for t in $TOOLS; do grep -qE "(^|[^a-z])enabled +$t( |\$)" <<<"$TLIST" && GOT="$GOT $t" || MISS="$MISS $t"; done
+    [ -z "$GOT" ] || echo "$TOOLS" >"$TMARK"
+    if [ -z "$MISS" ]; then echo "  Zalo: cong cu da bat =$GOT"
+    else
+      echo "  CANH BAO: cong cu chua bat tren Zalo:$MISS"
+      if [ -n "${TOUT:-}" ]; then echo "$TOUT" | tail -3 | sed 's/^/    /'; fi
+      case " $MISS " in *" skills "*|*" terminal "*) echo "  -> Thieu skills/terminal thi bot Zalo KHONG dung duoc skill nao. Xem: hermes tools list --platform zalo";; esac
+    fi
+  fi
 
   pkill -f "gateway run --quiet --idle-exit" 2>/dev/null && sleep 2 || true
   LOG="$HOME/.hermes/logs/gateway.log"; MARK=$(wc -l 2>/dev/null <"$LOG" || echo 0)

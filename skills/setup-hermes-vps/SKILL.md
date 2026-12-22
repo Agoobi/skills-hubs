@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.6.1
+version: 0.6.2
 author: Agoobi
 license: MIT
 metadata:
@@ -66,6 +66,7 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `CUSTOMER_ZALO_PHONES` | không | SĐT Zalo của người được nhắn bot (khách, người vận hành), cách nhau dấu phẩy. Script tra uid qua chính nick phụ sau khi đăng nhập. SĐT người vận hành nằm sẵn trong `DEFAULT_ZALO_PHONES` (`scripts/setup.sh`) |
 | `CUSTOMER_ZALO_IDS` | không | uid Zalo, **chỉ** khi lấy từ log của chính VPS này (chạy lại setup). Không chép từ VPS khác |
 | `ZALO_GROUP_MODE` | không | mặc định `mention`: trong nhóm chỉ trả lời khi được @tag / reply. `all` = mọi tin, `off` = chỉ chat riêng |
+| `ZALO_TOOLS` | không | công cụ bật cho kênh Zalo. Trống = bộ mặc định, có `skills` và `terminal` (thiếu hai cái này bot không dùng được skill nào). `none` = không đổi |
 
 ## Cách chạy
 
@@ -104,6 +105,8 @@ Luồng trong `setup.sh` khi `ZALO=1`:
 4. Sau khi Hermes cài xong, `zalo.sh finish` làm tiếp:
    - chép adapter vào `~/.hermes/plugins/zalo`;
    - tra uid từ `CUSTOMER_ZALO_PHONES`, ghi `ZALO_*`, giữ các uid đã thêm trước đó;
+   - bật công cụ cho kênh Zalo (`ZALO_TOOLS`) rồi đọc lại danh sách để kiểm. Hermes không bật sẵn công cụ nào cho kênh Zalo như với Telegram. Mỗi danh sách chỉ bật một lần, nên chạy lại setup không bật lại công cụ đã cố ý tắt;
+   - có skill Facebook thì ghi khối `<!-- MOC-FACEBOOK -->` vào `SOUL.md`, dặn bot chạy skill kiểm tra trước khi trả lời;
    - restart gateway và chờ log `Zalo: connected`.
 
 Cách chạy cho agent:
@@ -111,6 +114,10 @@ Cách chạy cho agent:
 bash scripts/setup.sh ~/khach/<ten-khach>.env      # Bash run_in_background, theo dõi output
 ```
 Thấy `ZALO_QR:` thì gửi file. Thấy `XONG` thì báo kết quả. Thấy `LOI:` thì báo nguyên văn.
+
+Có dòng `CANH BAO: cong cu chua bat tren Zalo` mà thiếu `skills` hoặc `terminal` thì chưa bàn giao: bot sẽ trả lời "không có quyền" thay vì chạy skill.
+
+**An toàn:** `terminal` cho phép mọi người trong `ZALO_ALLOWED_USERS` bảo bot chạy lệnh trên VPS. Chỉ thêm người tin được. Bot dùng để tiếp khách lạ thì đừng dùng cách này, dùng skill `chatbot-tu-van`.
 
 Nhắc khách: **đăng xuất Zalo Web/PC của nick phụ trước khi quét và đừng mở lại**, không thì phiên bot bị đá, phải quét lại. Zalo có thể khoá nick tự động hoá, vì vậy chỉ dùng nick phụ.
 
