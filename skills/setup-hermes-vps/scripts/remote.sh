@@ -96,6 +96,27 @@ if [ "$HAS_TG" = "1" ]; then
   done
 fi
 
+# --- Tu lam moi cuoc tro chuyen (nhu go /new) khi khong ai nhan trong SESSION_IDLE_MINUTES phut; 0 = tat ---
+# Hermes tu v2026.9.11 KHONG con tu doc session_reset: phai co plugin hermes-session-reset-policy trong danh muc chinh thuc
+# (danh muc ghim san commit). Ban Hermes cu hon tu doc khoi nay, khong co plugin cung chay.
+IDLE="${SESSION_IDLE_MINUTES:-60}"; RP=hermes-session-reset-policy; IDLE_PLUGIN=0
+if [ "$IDLE" = "0" ]; then
+  hermes config set session_reset.mode none >/dev/null 2>&1 || { echo "LOI: khong ghi duoc session_reset vao config"; exit 1; }
+  echo "  Tu lam moi cuoc tro chuyen: tat"
+else
+  { hermes config set session_reset.mode idle && hermes config set session_reset.idle_minutes "$IDLE"; } >/dev/null 2>&1 \
+    || { echo "LOI: khong ghi duoc session_reset vao config"; exit 1; }
+  # </dev/null: script nay dang chay tu stdin cua ssh, khong cho lenh con doc mat.
+  if [ -f "$HOME/.hermes/plugins/$RP/plugin.yaml" ]; then hermes plugins enable "$RP" </dev/null >/tmp/idle-plugin.log 2>&1 || true
+  else hermes plugins install "$RP" --enable </dev/null >/tmp/idle-plugin.log 2>&1 || true; fi
+  if [ -f "$HOME/.hermes/plugins/$RP/plugin.yaml" ] && grep -qE "^ *- +$RP *\$" "$HOME/.hermes/config.yaml"; then
+    IDLE_PLUGIN=1; echo "  Tu lam moi cuoc tro chuyen: sau $IDLE phut khong ai nhan"
+  else
+    tail -3 /tmp/idle-plugin.log | sed 's/^/    /'
+    echo "  CANH BAO: chua cai duoc plugin $RP, bot se KHONG tu lam moi cuoc tro chuyen (Hermes truoc v2026.9.11 thi khong can plugin)"
+  fi
+fi
+
 # --- Skill tu hub ---
 install_skills "$SKILLS"
 
@@ -139,6 +160,8 @@ check_crawl
 pkill -f "gateway run --quiet --idle-exit" 2>/dev/null && sleep 3 || true
 hermes gateway install >/tmp/gw-install.log 2>&1 || { tail -20 /tmp/gw-install.log; exit 1; }
 pkill -f "gateway run --quiet --idle-exit" 2>/dev/null && sleep 3 || true
+armed() { cat "$HOME"/.hermes/logs/{gateway,agent}.log 2>/dev/null | grep -c "session-reset-policy v.* armed" || true; }
+ARMED0="$(armed)"
 LOG="$HOME/.hermes/logs/gateway.log"; MARK=$(wc -l 2>/dev/null <"$LOG" || echo 0)
 systemctl --user restart hermes-gateway
 for _ in $(seq 1 30); do
@@ -157,4 +180,7 @@ else
 fi
 if tail -n +"$((MARK+1))" "$LOG" | grep -qi "conflict"; then
   echo "CANH BAO: Telegram bao Conflict - bot nay dang chay o may khac. Moi VPS phai dung bot rieng."
+fi
+if [ "$IDLE_PLUGIN" = "1" ] && [ "$(armed)" -le "$ARMED0" ]; then
+  echo "CANH BAO: gateway chua nap plugin $RP, bot chua tu lam moi cuoc tro chuyen. Xem: hermes plugins list"
 fi
