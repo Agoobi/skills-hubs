@@ -132,7 +132,7 @@ QR_WATCH_PID=""
 if [ "$ZALO" = "1" ]; then
   step "Zalo ca nhan: cai bridge, ra QR (truoc khi cai Hermes)"
   zremote() {
-    { echo "export ZALO_STAGE=$1 ZALO_IDS=$(q "$ZALO_IDS") ZALO_PHONES=$(q "$ZALO_PHONES") ZALO_GROUP_MODE=$(q "${ZALO_GROUP_MODE:-mention}") ZALO_PLUGIN_VERSION=$(q "${ZALO_PLUGIN_VERSION:-1.0.12}")"
+    { echo "export ZALO_STAGE=$1 ZALO_IDS=$(q "$ZALO_IDS") ZALO_PHONES=$(q "$ZALO_PHONES") ZALO_GROUP_MODE=$(q "${ZALO_GROUP_MODE:-mention}") ZALO_PLUGIN_VERSION=$(q "${ZALO_PLUGIN_VERSION:-1.0.12}") ZALO_TOOLS=$(q "${ZALO_TOOLS:-}")"
       cat "$HERE/zalo.sh"; } | tr -d '\r' | ssh "${SSH_OPTS[@]}" "$TARGET" 'bash -s'
   }
   QR_OUT="${ENV_FILE%.env}-zalo-qr.png"
