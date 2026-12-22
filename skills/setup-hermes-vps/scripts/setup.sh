@@ -38,6 +38,8 @@ SKILLS="${SKILLS:-chay-quang-cao-facebook}"
 # Co key Crawl API (tc_...) thi tu cai them skill crawl quang cao Meta.
 if [ -n "${TRAM_CRAWL_KEY:-}" ]; then case ",$SKILLS," in *,crawl-meta-ads,*) ;; *) SKILLS="$SKILLS,crawl-meta-ads";; esac; fi
 OPENWEBUI="${OPENWEBUI:-1}"          # 1 = cai Open WebUI (HTTPS qua sslip.io); 0 = bo qua
+SESSION_IDLE_MINUTES="${SESSION_IDLE_MINUTES:-60}" # bao nhieu phut khong ai nhan thi tu lam moi cuoc tro chuyen (/new); 0 = tat
+[[ "$SESSION_IDLE_MINUTES" =~ ^(0|[1-9][0-9]*)$ ]] || die "SESSION_IDLE_MINUTES phai la so phut nguyen (0 = tat), dang la: $SESSION_IDLE_MINUTES"
 TELEGRAM_QUIET="${TELEGRAM_QUIET:-0}" # 0 = vua lam vua nhan (tin giua chung); 1 = chi gui 1 tin ket qua
 ZALO="${ZALO:-0}"                     # 1 = gan Zalo ca nhan (nick phu) qua hermes-zalo-plugin
 REQ="VPS_HOST"; [ "$PROVIDER" = "openrouter" ] && REQ="$REQ OPENROUTER_API_KEY"; [ "$ZALO" = "1" ] || REQ="$REQ TELEGRAM_BOT_TOKEN"
@@ -171,6 +173,7 @@ step "3-5/5 Cai Hermes, cau hinh, bat gateway (chay tren VPS)"
   echo "export ALLOWED_IDS=$(q "$ALLOWED_IDS")"
   echo "export HOME_CHANNEL=$(q "${ALLOWED_IDS%%,*}")"
   echo "export CHAT_MODEL=$(q "$CHAT_MODEL") IMAGE_MODEL=$(q "$IMAGE_MODEL") SKILLS=$(q "$SKILLS") HUB_REF=$(q "${HUB_REF:-main}")"
+  echo "export SESSION_IDLE_MINUTES=$(q "$SESSION_IDLE_MINUTES")"
   echo "export TELEGRAM_QUIET=$(q "$TELEGRAM_QUIET") VPS_HOST=$(q "$VPS_HOST") OPENWEBUI_DOMAIN=$(q "${OPENWEBUI_DOMAIN:-}")"
   cat "$HERE/skills-lib.sh" "$HERE/remote.sh"
   if [ "$OPENWEBUI" = "1" ]; then echo; cat "$HERE/openwebui.sh"; fi

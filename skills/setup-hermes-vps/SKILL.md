@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.6.2
+version: 0.7.0
 author: Agoobi
 license: MIT
 metadata:
@@ -62,6 +62,7 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `OPENWEBUI` | không | mặc định `1`: cài Open WebUI. `0` để bỏ qua |
 | `OPENWEBUI_DOMAIN` | không | mặc định `<ip-gạch-ngang>.sslip.io` (vd `151-246-182-155.sslip.io`). Đặt tên miền riêng nếu đã trỏ DNS |
 | `TELEGRAM_QUIET` | không | mặc định `0`: bot vừa làm vừa nhắn (có tin giữa chừng). `1`: im lặng, làm xong mới gửi 1 tin kết quả |
+| `SESSION_IDLE_MINUTES` | không | mặc định `60`: 60 phút không ai nhắn thì tin kế tiếp tự mở cuộc trò chuyện mới, như gõ `/new`. `0` = tắt. Xem mục "Tự làm mới cuộc trò chuyện" |
 | `ZALO` | không | `1` = gắn Zalo cá nhân (nick phụ của khách). Mặc định `0` |
 | `CUSTOMER_ZALO_PHONES` | không | SĐT Zalo của người được nhắn bot (khách, người vận hành), cách nhau dấu phẩy. Script tra uid qua chính nick phụ sau khi đăng nhập. SĐT người vận hành nằm sẵn trong `DEFAULT_ZALO_PHONES` (`scripts/setup.sh`) |
 | `CUSTOMER_ZALO_IDS` | không | uid Zalo, **chỉ** khi lấy từ log của chính VPS này (chạy lại setup). Không chép từ VPS khác |
@@ -180,6 +181,23 @@ File env chỉ cần `VPS_HOST` (đã vào được bằng SSH key) và `TRAM_CR
 ## Thử lại khi gọi model lỗi
 
 Nguồn model (qua TramAgent hay OpenRouter) hay lỗi theo từng đợt: 502, "model tạm không dùng được", treo rồi hỏng. Xen giữa vẫn có lượt chạy nhanh, nên thử lại thường cứu được câu trả lời. Script đặt `agent.api_max_retries 20` (Hermes mặc định 3) và `agent.auto_recovery_cycles 5`: hỏng 20 lần liền thì chờ 15/30/60/60/60 giây rồi làm lại, tối đa 5 vòng. Lỗi key sai (401), hết tiền (402), chưa thêm model (404) không thử lại. Đổi bằng `API_MAX_RETRIES` / `AUTO_RECOVERY_CYCLES` trong file env. Đánh đổi: lúc nguồn sập lâu, khách chờ lâu hơn mới nhận báo lỗi.
+
+## Tự làm mới cuộc trò chuyện (tự `/new`)
+
+Khách hay quên gõ `/new`: cuộc trò chuyện dài mãi, tốn tiền hơn mỗi lượt và bot bám theo câu trả lời sai cũ. Vì vậy script đặt: quá `SESSION_IDLE_MINUTES` phút (mặc định 60) không ai nhắn thì **tin kế tiếp** tự mở cuộc trò chuyện mới, đi đúng đường `/new` của Hermes. Áp dụng cho mọi kênh (Telegram, Zalo), tính riêng từng cuộc trò chuyện. Bot đang làm dở thì không bị cắt. Trí nhớ dài hạn, skill, file đều giữ nguyên.
+
+- Hermes từ v2026.9.11 **không còn tự đọc** `session_reset`. Phải có plugin `hermes-session-reset-policy` trong danh mục chính thức của Hermes (danh mục ghim sẵn commit). Chỉ `hermes config set` mà không cài plugin thì không có tác dụng, dù lệnh báo thành công.
+- `hermes config set` cảnh báo `not a recognized config key` với hai khoá này: bỏ qua, plugin đọc thẳng khối đó.
+
+**Bật cho bot đang chạy** (kể cả bản Coquifly), chạy trên VPS:
+```
+hermes config set session_reset.mode idle
+hermes config set session_reset.idle_minutes 60
+hermes plugins install hermes-session-reset-policy --enable
+```
+rồi restart gateway (`systemctl --user restart hermes-gateway`, bản Coquifly bỏ `--user`). Kiểm miễn phí: `grep -h "session-reset-policy" ~/.hermes/logs/*.log | tail -2` có chữ `armed`.
+
+**Đánh đổi:** khách trả lời "ok làm đi" sau hơn 60 phút thì bot không còn nhớ đang nói việc gì. Khách hay trả lời trễ thì tăng số phút, hoặc `hermes config set session_reset.carry_over.enabled true` để bot nhận một đoạn tóm ngắn của cuộc cũ (tốn thêm ít token, có thể kéo theo ý cũ).
 
 ## Việc hay gặp sau này
 
