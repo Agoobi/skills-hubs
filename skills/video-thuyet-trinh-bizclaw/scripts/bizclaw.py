@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import SKILL_DIR, TMP, github_token, load_settings  # noqa: E402
+from common import SKILL_DIR, TMP, deploy_key, github_token, load_settings  # noqa: E402
 
 SCRIPT = Path(__file__).resolve().parent / "bizclaw.sh"
 
@@ -48,10 +48,14 @@ def config() -> tuple[dict, dict]:
 def run_script(cmd: str, need_token: bool) -> None:
     run, env = config()
     if need_token:
-        token, _ = github_token()
-        if not token:
-            die("Thiếu key GitHub (GITHUB_TOKEN hoặc `gh auth login`). Chạy check_env.py để xem chi tiết.")
-        env["BZ_TOKEN"] = token
+        key, _ = deploy_key()
+        token, _ = ("", "") if key else github_token()
+        if key:
+            env["BZ_SSH_KEY"] = key.strip()
+        elif token:
+            env["BZ_TOKEN"] = token
+        else:
+            die("Thiếu key GitHub (BIZCLAW_DEPLOY_KEY, GITHUB_TOKEN hoặc `gh auth login`). Chạy check_env.py để xem chi tiết.")
     if run["mode"] == "local":
         TMP.mkdir(exist_ok=True)
         code = subprocess.run([bash(), str(SCRIPT), cmd], env={**os.environ, **env}).returncode
