@@ -1,7 +1,7 @@
 ---
 name: viet-bai-facebook-fanpage
 description: Viết bài fanpage, lưu nháp, lên lịch hoặc đăng ngay khi user duyệt.
-version: 0.3.0
+version: 0.4.0
 author: Agoobi
 license: MIT
 metadata:
@@ -26,7 +26,7 @@ Viết bài Facebook fanpage theo quy trình có nhiều "cổng" (gate) để u
 Mọi lệnh chạy bằng `python -I scripts/fanpage.py <lệnh>` từ thư mục skill (chỉ cần Python 3, không cần cài thư viện).
 
 1. Copy `settings.example.json` thành `settings.json` (file này bị `.gitignore`, không commit).
-2. Điền `zernio.api_key` (dạng `sk_...`, tạo ở dashboard Zernio) — hoặc đặt biến môi trường `ZERNIO_API_KEY` (ưu tiên hơn file).
+2. Điền `zernio.api_key` (dạng `sk_...`, tạo ở dashboard Zernio) — hoặc đặt biến môi trường `ZERNIO_API_KEY` (ưu tiên hơn file). Có **nhiều tài khoản Zernio** thì thêm `ZERNIO_API_KEY_2`, `ZERNIO_API_KEY_3`… (tới `_9`): `sync-accounts --write` lấy page từ mọi key và ghi `zernio_key` cho từng page, các lệnh khác tự dùng đúng key.
 3. Kết nối các Facebook Page trong Zernio (mỗi Page chọn ở bước connect), rồi chạy `sync-accounts --write` để tự điền `account_id` các page vào `settings.json`.
 4. Điền cho mỗi page: `brand_voice`, `audience`, `default_cta`, `hashtags`, `avoid`, `best_times`, `timezone`.
 
@@ -64,6 +64,8 @@ python -I scripts/fanpage.py draft --page <alias> --content-file <file.txt> --me
 ```
 
 Lệnh tự upload ảnh local (`/media/presign`) và tạo post `isDraft: true` (theo docs Zernio, `isDraft` thắng `publishNow`/`scheduledFor`: bài chỉ được lưu, không bao giờ đăng). Có `Idempotency-Key` nên không tạo trùng khi retry. Gửi user: **link bài trên Zernio** (`post_url` trong kết quả, dạng `https://zernio.com/dashboard/posts-all?post=<post_id>`), trạng thái `draft`, giờ dự kiến, text first comment. Nhắc: "Bạn mở Zernio kiểm tra rồi bấm Publish, hoặc nhắn 'đăng ngay' để tôi đăng." Nếu user ở Gate 6-7 nói rõ "lên lịch giúp luôn" thì mới dùng `schedule --time ... --i-have-user-approval` (đúng timezone page) và nói rõ bài sẽ tự đăng lúc đó. Zernio đăng NGAY nếu giờ đã qua, nên script từ chối mọi giờ không cách hiện tại ít nhất 5 phút.
+
+Có nhiều key: `post_url` chỉ mở được khi đăng nhập đúng tài khoản Zernio của page đó (xem `zernio_key` trong kết quả), nhắc user điều này.
 
 Kiểm tra lại: `status <post_id>`.
 

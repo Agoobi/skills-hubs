@@ -4,7 +4,8 @@
 Lenh: check | accounts | report | watch
 Hai duong thuc thi (settings.json > execution):
   bm     -> Graph / Marketing API bang system-user token (FACEBOOK_ACCESS_TOKEN)
-  zernio -> Zernio REST (ZERNIO_API_KEY); insights tra nguyen dong cua Meta
+  zernio -> Zernio REST (ZERNIO_API_KEY, them ZERNIO_API_KEY_2.._9 khi khach co nhieu tai khoan Zernio);
+            insights tra nguyen dong cua Meta
 KHONG co lenh tao/sua/bat quang cao: viec do lam theo cac Gate trong SKILL.md.
 Ket qua in ra JSON de agent doc (watch --mode alert in van ban de gui thang).
 """
@@ -17,6 +18,8 @@ SETTINGS = SKILL / "settings.json"
 UA = "agoobi-ads-skill/0.1 (https://github.com/Agoobi/skills-hubs)"
 GRAPH = "https://graph.facebook.com"
 ZERNIO = "https://zernio.com/api/v1"
+ZERNIO_KEY = "ZERNIO_API_KEY"
+ZERNIO_KEY_NAMES = [ZERNIO_KEY] + [f"{ZERNIO_KEY}_{i}" for i in range(2, 10)]
 # Ma loi gioi han tan suat: cho roi thu lai. Loi khac (du lieu sai, quyen, token) khong thu lai.
 THROTTLE = {4, 17, 32, 613, 80000, 80001, 80002, 80003, 80004, 80005, 80006, 80008, 80009, 80014}
 BACKOFF = [5, 20, 60, 180]
@@ -89,11 +92,29 @@ def ratio(a, b, mult=1.0):
     return round(a / b * mult, 2) if a is not None and b else None
 
 
+def zernio_keys(cfg):
+    """[(ten bien, key)] theo thu tu. Moi key la MOT tai khoan Zernio rieng, chi thay ket noi cua chinh no."""
+    z, found = cfg.get("zernio", {}), []
+    for name in ZERNIO_KEY_NAMES:
+        saved = z.get("api_key") if name == ZERNIO_KEY else (z.get("api_keys") or {}).get(name)
+        key = (os.environ.get(name) or saved or "").strip()
+        if not key or "DAN_KEY" in key:
+            continue
+        if not key.startswith("sk_"):
+            die(f"{name} khong phai key Zernio (sk_...).")
+        if key not in [k for _, k in found]:
+            found.append((name, key))
+    if not found:
+        die("Thieu API key Zernio (sk_...). Dat env ZERNIO_API_KEY hoac settings.json > zernio.api_key.")
+    return found
+
+
 class Api:
     """Goi HTTP GET co retry khi bi gioi han tan suat. Khong bao gio in token."""
 
-    def __init__(self, cfg, mode):
+    def __init__(self, cfg, mode, key=None):
         self.mode = mode
+        self.key_name = self.conn = None   # duong Zernio: ten bien chua key, ID ket noi metaads dang dung
         if mode == "bm":
             m = cfg.get("meta", {})
             self.secret = os.environ.get("FACEBOOK_ACCESS_TOKEN") or m.get("access_token", "")
@@ -101,11 +122,8 @@ class Api:
             if not self.secret or "DAN_TOKEN" in self.secret:
                 die("Thieu token BM. Dat env FACEBOOK_ACCESS_TOKEN hoac settings.json > meta.access_token.")
         else:
-            z = cfg.get("zernio", {})
-            self.secret = os.environ.get("ZERNIO_API_KEY") or z.get("api_key", "")
-            self.base = z.get("base_url", ZERNIO).rstrip("/")
-            if not self.secret.startswith("sk_") or "DAN_KEY" in self.secret:
-                die("Thieu API key Zernio (sk_...). Dat env ZERNIO_API_KEY hoac settings.json > zernio.api_key.")
+            self.key_name, self.secret = key or zernio_keys(cfg)[0]
+            self.base = cfg.get("zernio", {}).get("base_url", ZERNIO).rstrip("/")
 
     def clean(self, text):
         return str(text).replace(self.secret, "***")
@@ -188,16 +206,39 @@ def mode_of(cfg, args):
     return m
 
 
-def zernio_meta_accounts(api):
-    accts = api.get("accounts").get("accounts", [])
+def zernio_apis(cfg):
+    return [Api(cfg, "zernio", k) for k in zernio_keys(cfg)]
+
+
+def meta_connections(accts):
     return [a for a in accts if a.get("platform") == "metaads"]
 
 
-def zernio_pages(api):
+def api_for(cfg, mode, account):
+    """Api doc duoc tai khoan quang cao nay. Zernio: chon dung key + ket noi (api.conn) chua tai khoan."""
+    if mode == "bm":
+        return Api(cfg, mode)
+    apis = zernio_apis(cfg)
+    for a in cfg.get("meta", {}).get("ad_accounts", []):
+        if a.get("id") == account and a.get("zernio_account_id"):
+            for api in apis:
+                if api.key_name == a.get("zernio_key", ZERNIO_KEY):
+                    api.conn = a["zernio_account_id"]
+                    return api
+    conns = [(api, c["_id"]) for api in apis for c in meta_connections(api.get("accounts").get("accounts", []))]
+    for api, conn in conns:
+        rows = [] if len(conns) == 1 else api.get("ads/accounts", soft=True, accountId=conn).get("accounts", [])
+        if len(conns) == 1 or account in [r.get("id") for r in rows]:
+            api.conn = conn
+            return api
+    die("Khong biet ket noi Zernio nao chua tai khoan nay. Chay 'accounts --write' truoc.")
+
+
+def zernio_pages(accts):
     """Page Facebook da ket noi trong Zernio. Page la mot ket noi rieng (platform 'facebook'),
     khong nam trong ket noi Quang cao Meta; page id o cuoi platformUserId ('<user>:page:<page_id>')."""
     pages = {}
-    for a in api.get("accounts").get("accounts", []):
+    for a in accts:
         if a.get("platform") != "facebook" or a.get("isActive") is False:
             continue
         uid = str(a.get("platformUserId") or "")
@@ -210,8 +251,8 @@ def zernio_pages(api):
 # ---------- check ----------
 def cmd_check(cfg, args):
     mode = mode_of(cfg, args)
-    api = Api(cfg, mode)
     if mode == "bm":
+        api = Api(cfg, mode)
         dbg = api.get("debug_token", input_token=api.secret).get("data", {})
         perms = api.get("me/permissions", soft=True)
         granted = sorted(p["permission"] for p in perms.get("data", []) if p.get("status") == "granted")
@@ -222,20 +263,45 @@ def cmd_check(cfg, args):
              "scopes": dbg.get("scopes") or granted, "missing_core_scopes": sorted(need - set(dbg.get("scopes") or granted)),
              "permissions_error": perms.get("_error")})
         return
-    health = api.get("accounts/health")
-    metas = [a for a in health.get("accounts", []) if a.get("platform") == "metaads"]
-    out({"ok": bool(metas), "via": "zernio", "summary": health.get("summary"),
-         "meta_ads_connections": [{k: a.get(k) for k in ("accountId", "displayName", "status", "canFetch",
-                                                         "needsReconnect")} for a in metas],
-         "hint": None if metas else "Chua ket noi tai khoan Meta Ads (metaads) trong Zernio."})
+    apis, conns, keys = zernio_apis(cfg), [], []
+    many = len(apis) > 1
+    for api in apis:
+        health = api.get("accounts/health", soft=many)
+        metas = meta_connections(health.get("accounts", []))
+        conns += [{**{k: a.get(k) for k in ("accountId", "displayName", "status", "canFetch", "needsReconnect")},
+                   **({"zernio_key": api.key_name} if many else {})} for a in metas]
+        keys.append({"zernio_key": api.key_name, "summary": health.get("summary"),
+                     "meta_ads_connections": len(metas), "error": health.get("_error")})
+    bad = [k["zernio_key"] for k in keys if k["error"]]
+    out({"ok": bool(conns) and not bad, "via": "zernio", **({"keys": keys} if many else {"summary": keys[0]["summary"]}),
+         "meta_ads_connections": conns,
+         "hint": f"Key bi loi: {', '.join(bad)}" if bad else
+                 None if conns else "Chua ket noi tai khoan Meta Ads (metaads) trong Zernio."})
+    if bad:
+        sys.exit(1)
 
 
 # ---------- accounts ----------
+def zernio_scan(api, many, pages, page_key, notes, bad):
+    """Doc ket noi cua MOT key: gom Page vao pages/page_key, tra ve cac ket noi metaads."""
+    d = api.get("accounts", soft=many)
+    if "_error" in d:
+        notes.append(f"{api.key_name}: {d['_error']}")
+        bad.append(api.key_name)
+    accts = d.get("accounts", [])
+    for pid, name in zernio_pages(accts).items():
+        if pid not in pages:
+            pages[pid] = name
+            if many:
+                page_key[pid] = api.key_name
+    return meta_connections(accts)
+
+
 def cmd_accounts(cfg, args):
     mode = mode_of(cfg, args)
-    api = Api(cfg, mode)
-    found, pages, notes = {}, {}, []
+    found, pages, page_key, notes, bad = {}, {}, {}, [], []
     if mode == "bm":
+        api = Api(cfg, mode)
         fields = "id,name,account_status,currency,timezone_name,business{id,name},funding_source_details,min_daily_budget"
         biz = cfg.get("meta", {}).get("business_id") or os.environ.get("META_BUSINESS_ID")
         sources = [("me/adaccounts", "me")]
@@ -260,36 +326,53 @@ def cmd_accounts(cfg, args):
             for p in d.get("data", []):
                 pages[p["id"]] = p.get("name")
     else:
-        for conn in zernio_meta_accounts(api):
+        apis = zernio_apis(cfg)
+        many = len(apis) > 1
+        for api, conn in [(api, c) for api in apis for c in zernio_scan(api, many, pages, page_key, notes, bad)]:
             d = api.get("ads/accounts", soft=True, accountId=conn["_id"])
             if "_error" in d:
                 notes.append(d["_error"])
+                if many:
+                    bad.append(api.key_name)
             for a in d.get("accounts", []):
+                if a["id"] in found and found[a["id"]].get("zernio_key") != (api.key_name if many else None):
+                    notes.append(f"{a['id']} co o ca {found[a['id']]['zernio_key']} va {api.key_name}: dung key dau.")
+                    continue
                 found[a["id"]] = {"id": a["id"], "name": a.get("name"), "currency": a.get("currency"),
                                   "timezone": a.get("timezoneName"), "account_status": a.get("accountStatus"),
                                   "business": a.get("businessName"),
                                   "has_payment_method": a.get("billingStatus") == "ok",
                                   "min_daily_budget": a.get("minimumDailyBudget"), "selectable": a.get("selectable"),
-                                  "zernio_account_id": conn["_id"], "sources": ["zernio"]}
-        pages = zernio_pages(api)
+                                  "zernio_account_id": conn["_id"], "sources": ["zernio"],
+                                  **({"zernio_key": api.key_name} if many else {})}
         if not pages:
             notes.append("Zernio chua co ket noi Facebook Page nao (Connections > Ket noi moi > Facebook).")
         notes.append("Zernio chi thay tai khoan nam trong lua chon cua ket noi; token BM co the thay nhieu hon.")
     accounts = sorted(found.values(), key=lambda a: a["id"])
-    if args.write:
+    if bad:
+        notes.append(f"KHONG ghi settings.json: {', '.join(sorted(set(bad)))} dang loi, ghi luc nay se mat tai khoan cua key do.")
+    write = args.write and not bad
+    if write:
         cfg.setdefault("meta", {})["ad_accounts"] = [{k: a.get(k) for k in ("id", "name", "currency", "timezone",
-                                                                             "zernio_account_id") if a.get(k)}
+                                                                             "zernio_account_id", "zernio_key") if a.get(k)}
                                                      for a in accounts]
         if pages:
             cfg.setdefault("pages", {})
             # bo dong mau cua settings.example.json (page_id "ID_FANPAGE") khi da co Page that
-            cfg["pages"] = {k: v for k, v in cfg["pages"].items() if str(v.get("page_id", "")).isdigit()}
+            cfg["pages"] = {k: v for k, v in cfg["pages"].items() if not str(v.get("page_id", "")).startswith("ID_")}
             known = {p.get("page_id") for p in cfg["pages"].values()}
             for pid, name in pages.items():
                 if pid not in known:
                     cfg["pages"][f"page-{pid[-4:]}"] = {"page_id": pid, "label": name}
+            for p in cfg["pages"].values():
+                p.pop("zernio_key", None)
+                if p.get("page_id") in page_key:
+                    p["zernio_key"] = page_key[p["page_id"]]
         save(cfg)
-    out({"ok": True, "via": mode, "ad_accounts": accounts, "pages": pages, "notes": notes, "written": bool(args.write)})
+    out({"ok": not bad, "via": mode, "ad_accounts": accounts, "pages": pages,
+         **({"page_zernio_key": page_key} if page_key else {}), "notes": notes, "written": bool(write)})
+    if bad:
+        sys.exit(1)
 
 
 # ---------- report ----------
@@ -313,20 +396,9 @@ def insight_rows(api, cfg, account, level, preset, since, until, fields=INSIGHT_
         p = {"level": level, "fields": fields, "limit": 500}
         p.update({"time_range": json.dumps({"since": since, "until": until})} if since else {"date_preset": preset})
         return api.pages(f"{account}/insights", **p)
-    conn = zernio_conn_for(api, cfg, account)
-    p = {"accountId": conn, "objectId": account, "level": level, "fields": fields, "limit": 500}
+    p = {"accountId": api.conn, "objectId": account, "level": level, "fields": fields, "limit": 500}
     p.update({"fromDate": since, "toDate": until} if since else {"datePreset": preset})
     return api.pages("ads/insights", **p)
-
-
-def zernio_conn_for(api, cfg, account):
-    for a in cfg.get("meta", {}).get("ad_accounts", []):
-        if a.get("id") == account and a.get("zernio_account_id"):
-            return a["zernio_account_id"]
-    conns = zernio_meta_accounts(api)
-    if len(conns) == 1:
-        return conns[0]["_id"]
-    die("Khong biet ket noi Zernio nao chua tai khoan nay. Chay 'accounts --write' truoc.")
 
 
 def summarize(row, result, action):
@@ -345,11 +417,11 @@ def summarize(row, result, action):
 
 
 def cmd_report(cfg, args):
-    api = Api(cfg, mode_of(cfg, args))
     account = args.account or cfg.get("meta", {}).get("default_ad_account")
     if not account:
         die("Can --account act_<id> (hoac settings.json > meta.default_ad_account).")
     account = account if account.startswith("act_") else "act_" + account
+    api = api_for(cfg, mode_of(cfg, args), account)
     rows = insight_rows(api, cfg, account, args.level, args.preset, args.since, args.until)
     items = [summarize(r, args.result, args.action) for r in rows]
     for it in items:
@@ -384,7 +456,7 @@ def live_structure(api, cfg, account, currency):
         cb = {c["id"]: (num(c.get("daily_budget")) or 0) / div for c in camps}
         sb = [(s["campaign_id"], (num(s.get("daily_budget")) or 0) / div) for s in sets]
     else:
-        d = api.get("ads/accounts/live", accountId=zernio_conn_for(api, cfg, account), adAccountId=account,
+        d = api.get("ads/accounts/live", accountId=api.conn, adAccountId=account,
                     status="ACTIVE")
         cb = {c["platformCampaignId"]: c.get("dailyBudget") or 0 for c in d.get("campaigns", [])
               if c.get("platformCampaignStatus") == "ACTIVE"}
@@ -401,7 +473,7 @@ def account_info(api, cfg, account):
         a = api.get(account, fields="name,currency,timezone_name,account_status,funding_source_details")
         return {"name": a.get("name"), "currency": a.get("currency"), "tz": a.get("timezone_name"),
                 "status": a.get("account_status"), "payment": bool(a.get("funding_source_details"))}
-    d = api.get("ads/accounts", accountId=zernio_conn_for(api, cfg, account), adAccountId=account)
+    d = api.get("ads/accounts", accountId=api.conn, adAccountId=account)
     a = (d.get("accounts") or [{}])[0]
     return {"name": a.get("name"), "currency": a.get("currency"), "tz": a.get("timezoneName"),
             "status": a.get("accountStatus"), "payment": a.get("billingStatus") == "ok"}
@@ -437,7 +509,7 @@ def check_campaign(c, budget, now, alerts):
 
 
 def cmd_watch(cfg, args):
-    api = Api(cfg, mode_of(cfg, args))
+    mode = mode_of(cfg, args)
     alerts = cfg.get("alerts", {})
     if args.account:
         accounts = [args.account if args.account.startswith("act_") else "act_" + args.account]
@@ -447,6 +519,7 @@ def cmd_watch(cfg, args):
         die("Chua co danh sach tai khoan. Chay 'accounts --write' truoc hoac truyen --account.")
     report, lines = [], []
     for account in accounts:
+        api = api_for(cfg, mode, account)
         info = account_info(api, cfg, account)
         now = local_now(info["tz"], cfg)
         acc_issues = []
@@ -481,7 +554,7 @@ def cmd_watch(cfg, args):
         if lines:
             print("⚠️ Cảnh báo quảng cáo Meta\n" + "\n".join(f"• {l}" for l in lines))
         return
-    out({"ok": True, "via": api.mode, "accounts": report, "issue_count": len(lines)})
+    out({"ok": True, "via": mode, "accounts": report, "issue_count": len(lines)})
 
 
 def main():

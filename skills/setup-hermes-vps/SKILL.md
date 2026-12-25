@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.7.0
+version: 0.8.0
 author: Agoobi
 license: MIT
 metadata:
@@ -54,6 +54,7 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `TELEGRAM_BOT_TOKEN` | có, trừ khi `ZALO=1` | bot riêng cho khách này (tạo qua @BotFather). Chỉ làm Zalo thì để trống |
 | `CUSTOMER_TELEGRAM_IDS` | không | ID của khách, cách nhau dấu phẩy. Khách lấy ID qua @userinfobot |
 | `ZERNIO_API_KEY` | có nếu cài skill quảng cáo | `sk_...`, khách đã kết nối Meta Ads trong Zernio |
+| `ZERNIO_API_KEY_2` … `_9` | không | khách có nhiều tài khoản Zernio: mỗi tài khoản một key. Skill quảng cáo và skill viết bài tự đọc hết |
 | `CHAT_MODEL` | không | mặc định `deepseek-v4.1-flash` (TramAgent) hoặc `deepseek/deepseek-v4.1-flash` (OpenRouter) |
 | `IMAGE_MODEL` | không | mặc định `google/gemini-3.1-flash-lite-image` (model ảnh rẻ nhất). Chỉ dùng với OpenRouter |
 | `TRAM_CRAWL_KEY` | không | key Crawl API TramAgent `tc_...` (tramagent.com/crawl/keys). Có thì tự cài skill `crawl-meta-ads`. Xem mục "Crawl quảng cáo Meta" |
@@ -216,6 +217,6 @@ rồi restart gateway (`systemctl --user restart hermes-gateway`, bản Coquifly
 
 `scripts/remote.sh` (trên VPS): cài Hermes bằng installer chính thức (`--skip-setup`) → ghi `~/.hermes/.env` (TramAgent hoặc OpenRouter, Telegram token, `TELEGRAM_ALLOWED_USERS`, `TELEGRAM_HOME_CHANNEL`, Zernio) → `hermes config set` model chat (TramAgent: `custom_providers` + `custom:tramagent`, gỡ OpenRouter; OpenRouter: model chat + `image_gen`) → clone hub (nhánh `HUB_REF`), chép skill vào `~/.hermes/skills/<category>/<id>` (hàm dùng chung ở `scripts/skills-lib.sh`, ghép trước `remote.sh` khi đẩy qua ssh) → skill quảng cáo: `execution: zernio`, `check`, `accounts --write`, đặt tài khoản mặc định nếu chỉ có một → `crawl-meta-ads`: thử key Crawl API → dừng gateway tạm do `hermes chat` sinh ra, `hermes gateway install` (systemd user + linger), chờ log `telegram connected`.
 
-`scripts/them-skill.sh` (máy vận hành): thử key Crawl API nếu có → đẩy `skills-lib.sh` + đoạn cài skill qua ssh: ghi `TRAM_CRAWL_KEY` / `ZERNIO_API_KEY` vào `~/.hermes/.env`, chép skill, thử key, restart gateway chỉ khi `.env` đổi.
+`scripts/them-skill.sh` (máy vận hành): thử key Crawl API nếu có → đẩy `skills-lib.sh` + đoạn cài skill qua ssh: ghi `TRAM_CRAWL_KEY` / `ZERNIO_API_KEY` (và `_2`…`_9`) vào `~/.hermes/.env`, chép skill, thử key, restart gateway chỉ khi `.env` đổi.
 
 `scripts/openwebui.sh` (trên VPS, chạy sau `remote.sh`): bật API server Hermes (`API_SERVER_ENABLED`, `API_SERVER_KEY` ngẫu nhiên, chỉ nghe `127.0.0.1:8642`) → cài Docker nếu chưa có → chạy `open-webui` (host network, chỉ nghe `127.0.0.1:3000`, tự tạo admin bằng `WEBUI_ADMIN_EMAIL/PASSWORD`, tắt đăng ký, `ENABLE_PERSISTENT_CONFIG=false` để env luôn thắng) → đăng nhập thử bằng admin → chạy `caddy` làm HTTPS tự động cho `<ip>.sslip.io` → chờ `https://<domain>/health` trả về 200.

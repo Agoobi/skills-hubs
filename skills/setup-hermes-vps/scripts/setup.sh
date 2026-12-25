@@ -170,6 +170,7 @@ step "3-5/5 Cai Hermes, cau hinh, bat gateway (chay tren VPS)"
   echo "export OPENROUTER_API_KEY=$(q "${OPENROUTER_API_KEY:-}") TRAMAGENT_API_KEY=$(q "${TRAMAGENT_API_KEY:-}")"
   echo "export TELEGRAM_BOT_TOKEN=$(q "${TELEGRAM_BOT_TOKEN:-}")"
   echo "export ZERNIO_API_KEY=$(q "${ZERNIO_API_KEY:-}") TRAM_CRAWL_KEY=$(q "${TRAM_CRAWL_KEY:-}")"
+  for n in ZERNIO_API_KEY_{2..9}; do [ -z "${!n:-}" ] || echo "export $n=$(q "${!n}")"; done
   echo "export ALLOWED_IDS=$(q "$ALLOWED_IDS")"
   echo "export HOME_CHANNEL=$(q "${ALLOWED_IDS%%,*}")"
   echo "export CHAT_MODEL=$(q "$CHAT_MODEL") IMAGE_MODEL=$(q "$IMAGE_MODEL") SKILLS=$(q "$SKILLS") HUB_REF=$(q "${HUB_REF:-main}")"

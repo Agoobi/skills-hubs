@@ -11,10 +11,11 @@ Copy từ `settings.example.json`. File này đã `.gitignore`, không commit. B
 | `meta.graph_version` | Phiên bản Graph API, mặc định `v21.0`. Env `META_GRAPH_VERSION` |
 | `meta.business_id` | ID Business Manager, để liệt kê tài khoản owned/client và Page. Env `META_BUSINESS_ID` |
 | `meta.default_ad_account` | Tài khoản dùng khi người dùng không chỉ định (`act_...`) |
-| `meta.ad_accounts` | Danh sách tài khoản, `accounts --write` tự điền (`id`, `name`, `currency`, `timezone`, `zernio_account_id`) |
+| `meta.ad_accounts` | Danh sách tài khoản, `accounts --write` tự điền (`id`, `name`, `currency`, `timezone`, `zernio_account_id`, và `zernio_key` khi có nhiều key) |
 | `zernio.api_key` | Key `sk_...`. Env `ZERNIO_API_KEY` ưu tiên hơn |
+| `zernio.api_keys` | Key của các tài khoản Zernio thêm, dạng `{"ZERNIO_API_KEY_2": "sk_..."}`. Env cùng tên ưu tiên hơn |
 | `zernio.base_url` | Mặc định `https://zernio.com/api/v1` |
-| `pages.<alias>` | `page_id`, `label`. `accounts --write` thêm Page tìm thấy |
+| `pages.<alias>` | `page_id`, `label`, `zernio_key` khi có nhiều key. `accounts --write` thêm Page tìm thấy |
 | `pixels.<alias>` | `pixel_id`, `domain`, các sự kiện đang dùng |
 | `forbidden_landing_domains` | Domain không bao giờ đề xuất làm sản phẩm/đích |
 | `test_scale.result_type` | Kết quả dùng để test/scale (Purchase, Lead, CompleteRegistration, conversation…) |

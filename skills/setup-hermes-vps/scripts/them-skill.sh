@@ -2,7 +2,7 @@
 # Them / cap nhat skill tu hub tren VPS DA CO Hermes, khong dung toi model, Telegram, Zalo, SOUL.md hay Open WebUI.
 # Dung: bash scripts/them-skill.sh <khach.env> [skill-id,...]
 #   Khong ghi skill-id thi lay SKILLS trong file env. Co TRAM_CRAWL_KEY thi tu them crawl-meta-ads.
-#   File env chi can VPS_HOST (+ VPS_USER/VPS_PORT), va key skill can: TRAM_CRAWL_KEY, ZERNIO_API_KEY.
+#   File env chi can VPS_HOST (+ VPS_USER/VPS_PORT), va key skill can: TRAM_CRAWL_KEY, ZERNIO_API_KEY (+ _2.._9).
 # Ghi key moi vao ~/.hermes/.env thi restart gateway (de bot doc key); khong doi key thi khong restart.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,6 +34,7 @@ q() { printf '%q' "$1"; }
 echo "== Cai skill len $VPS_HOST: $SKILLS"
 {
   echo "export HUB_REF=$(q "${HUB_REF:-main}") SKILLS=$(q "$SKILLS") TRAM_CRAWL_KEY=$(q "${TRAM_CRAWL_KEY:-}") ZERNIO_API_KEY=$(q "${ZERNIO_API_KEY:-}")"
+  for n in ZERNIO_API_KEY_{2..9}; do [ -z "${!n:-}" ] || echo "export $n=$(q "${!n}")"; done
   cat "$HERE/skills-lib.sh"
   cat <<'REMOTE'
 set -euo pipefail
@@ -42,7 +43,7 @@ command -v hermes >/dev/null || { echo "LOI: VPS chua cai Hermes, chay setup.sh 
 ENV="$(hermes config env-path)"; touch "$ENV"; chmod 600 "$ENV"
 BEFORE="$(md5sum <"$ENV")"
 [ -n "$TRAM_CRAWL_KEY" ] && setenv TRAM_CRAWL_KEY "$TRAM_CRAWL_KEY"
-[ -n "$ZERNIO_API_KEY" ] && setenv ZERNIO_API_KEY "$ZERNIO_API_KEY"
+set_zernio_keys
 install_skills "$SKILLS"
 case ",$SKILLS," in *,chay-quang-cao-facebook,*) echo "  Luu y: chay-quang-cao-facebook can cau hinh Zernio, dung setup.sh de cai skill nay lan dau";; esac
 check_crawl

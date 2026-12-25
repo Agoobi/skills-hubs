@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 SKILL = Path(__file__).resolve().parents[1]
 SETTINGS = SKILL / "settings.json"
 UA = "agoobi-fanpage-skill/0.1 (https://github.com/Agoobi/skills-hubs)"
+ZERNIO_KEY = "ZERNIO_API_KEY"
+ZERNIO_KEY_NAMES = [ZERNIO_KEY] + [f"{ZERNIO_KEY}_{i}" for i in range(2, 10)]
 POST_URL = "https://zernio.com/dashboard/posts-all?post={post_id}"
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -39,16 +41,26 @@ def save(cfg):
     SETTINGS.write_text(json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def zcfg(cfg):
-    z = cfg.get("zernio", {})
-    key = os.environ.get("ZERNIO_API_KEY") or z.get("api_key", "")
-    if not key.startswith("sk_") or "DAN_KEY" in key:
+def zkeys(cfg):
+    """{ten bien: key} theo thu tu. Moi key la MOT tai khoan Zernio rieng, chi thay page va bai cua chinh no."""
+    z, found = cfg.get("zernio", {}), {}
+    for name in ZERNIO_KEY_NAMES:
+        saved = z.get("api_key") if name == ZERNIO_KEY else (z.get("api_keys") or {}).get(name)
+        key = (os.environ.get(name) or saved or "").strip()
+        if not key or "DAN_KEY" in key:
+            continue
+        if not key.startswith("sk_"):
+            die(f"{name} khong phai key Zernio (sk_...).")
+        if key not in found.values():
+            found[name] = key
+    if not found:
         die("Thieu API key Zernio hop le (sk_...). Dien vao settings.json > zernio.api_key hoac env ZERNIO_API_KEY.")
-    return key, z.get("base_url", "https://zernio.com/api/v1").rstrip("/"), z.get("post_url_template", POST_URL)
+    return found
 
 
-def http(method, url, headers=None, body=None, raw=False):
-    """raw=True: body la bytes, tra ve bytes. Nguoc lai body la JSON, tra ve JSON."""
+def http(method, url, headers=None, body=None, raw=False, missing_ok=False):
+    """raw=True: body la bytes, tra ve bytes. Nguoc lai body la JSON, tra ve JSON.
+    missing_ok=True: 403/404 tra ve (ma loi, None) thay vi dung (bai nam o key Zernio khac)."""
     h = {"User-Agent": UA, **(headers or {})}
     data = None
     if raw:
@@ -64,14 +76,36 @@ def http(method, url, headers=None, body=None, raw=False):
                 return r.status, txt
             return r.status, (json.loads(txt) if txt else {})
     except urllib.error.HTTPError as e:
+        if missing_ok and e.code in (403, 404):
+            return e.code, None
         die(f"HTTP {e.code} {url.split('?')[0]}: {e.read().decode(errors='replace')[:500]}")
     except OSError as e:  # gom URLError, het gio cho, mat ket noi
         die(f"Loi mang {url.split('?')[0]}: {getattr(e, 'reason', e)}")
 
 
-def zapi(cfg, method, path, body=None, headers=None):
-    key, base, _ = zcfg(cfg)
-    return http(method, base + path, {"Authorization": f"Bearer {key}", **(headers or {})}, body)[1]
+def zapi(cfg, method, path, body=None, headers=None, key=None, missing_ok=False):
+    """key: ten bien chua key (ZERNIO_API_KEY, ZERNIO_API_KEY_2, ...); bo trong = key dau tien."""
+    keys = zkeys(cfg)
+    name = key or next(iter(keys))
+    if name not in keys:
+        die(f"Page nay dung {name} nhung chua co key do. Them key roi chay: sync-accounts --write")
+    base = cfg.get("zernio", {}).get("base_url", "https://zernio.com/api/v1").rstrip("/")
+    return http(method, base + path, {"Authorization": f"Bearer {keys[name]}", **(headers or {})}, body,
+                missing_ok=missing_ok)[1]
+
+
+def find_post(cfg, post_id):
+    """Tra (post, ten key) cua tai khoan Zernio dang giu bai nay."""
+    names = list(zkeys(cfg))
+    for name in names:
+        res = zapi(cfg, "GET", f"/posts/{post_id}", key=name, missing_ok=len(names) > 1)
+        if res is not None:
+            return res.get("post", res), name
+    die(f"Khong thay post {post_id} o key Zernio nao ({', '.join(names)}).")
+
+
+def key_note(cfg, name):
+    return {"zernio_key": name} if len(zkeys(cfg)) > 1 else {}
 
 
 def page_of(cfg, alias):
@@ -100,18 +134,24 @@ def slug(text):
 
 def cmd_sync(a):
     cfg = load()
-    res = zapi(cfg, "GET", "/accounts?platform=facebook")
     accs = [{"account_id": x["_id"], "name": x.get("displayName") or x.get("username"),
-             "username": x.get("username"), "active": x.get("isActive")} for x in res.get("accounts", [])]
+             "username": x.get("username"), "active": x.get("isActive"), **key_note(cfg, name)}
+            for name in zkeys(cfg)
+            for x in zapi(cfg, "GET", "/accounts?platform=facebook", key=name).get("accounts", [])]
     if a.write:
         pages = cfg.setdefault("pages", {})
-        known = {p.get("account_id") for p in pages.values()}
+        known = {p.get("account_id"): p for p in pages.values()}
         for x in accs:
-            if x["account_id"] in known:
-                continue
             alias = slug(x["username"] or x["name"] or "") or x["account_id"]
+            if x["account_id"] in known:
+                known[x["account_id"]].pop("zernio_key", None)
+                known[x["account_id"]].update({k: x[k] for k in ("zernio_key",) if k in x})
+                continue
+            if alias in pages:   # hai page trung ten: khong ghi de page da cau hinh
+                alias = f"{alias}-{x['account_id'][-4:]}"
             pages[alias] = {"label": x["name"], "account_id": x["account_id"], "timezone": "Asia/Ho_Chi_Minh",
-                            "brand_voice": "", "audience": "", "default_cta": "", "hashtags": [], "avoid": [], "best_times": []}
+                            "brand_voice": "", "audience": "", "default_cta": "", "hashtags": [], "avoid": [], "best_times": [],
+                            **{k: x[k] for k in ("zernio_key",) if k in x}}
         if not cfg.get("default_page") and pages:
             cfg["default_page"] = next(iter(pages))
         save(cfg)
@@ -156,10 +196,10 @@ def cmd_download(a):
     out({"path": str(f), "bytes": len(data)})
 
 
-def upload(cfg, path):
+def upload(cfg, path, key=None):
     p = Path(path)
     ctype = mimetypes.guess_type(p.name)[0] or "application/octet-stream"
-    pre = zapi(cfg, "POST", "/media/presign", {"filename": p.name, "contentType": ctype, "size": p.stat().st_size})
+    pre = zapi(cfg, "POST", "/media/presign", {"filename": p.name, "contentType": ctype, "size": p.stat().st_size}, key=key)
     http("PUT", pre["uploadUrl"], {"Content-Type": ctype}, p.read_bytes(), raw=True)
     # Docs API ghi publicUrl, skill chinh thuc cua Zernio ghi fileUrl: nhan ca hai
     url = pre.get("publicUrl") or pre.get("fileUrl")
@@ -169,7 +209,8 @@ def upload(cfg, path):
 
 
 def cmd_upload(a):
-    out({"mediaItem": upload(load(), a.file)})
+    cfg = load()
+    out({"mediaItem": upload(cfg, a.file, page_of(cfg, a.page)[1].get("zernio_key") if a.page else None)})
 
 
 def build_post(cfg, a, state):
@@ -177,7 +218,8 @@ def build_post(cfg, a, state):
     content = Path(a.content_file).read_text(encoding="utf-8").strip()
     if not content:
         die("Noi dung bai rong.")
-    media = [upload(cfg, m) if Path(m).exists() else {"type": "image", "url": m} for m in (a.media or [])]
+    key = page.get("zernio_key")
+    media = [upload(cfg, m, key) if Path(m).exists() else {"type": "image", "url": m} for m in (a.media or [])]
     target = {"platform": "facebook", "accountId": page["account_id"]}
     if a.first_comment:
         target["platformSpecificData"] = {"firstComment": a.first_comment}
@@ -185,11 +227,11 @@ def build_post(cfg, a, state):
     if media:
         body["mediaItems"] = media
     body.update(state)
-    return alias, body
+    return alias, body, key
 
 
 def post_url(cfg, post_id):
-    return zcfg(cfg)[2].replace("{post_id}", str(post_id))
+    return cfg.get("zernio", {}).get("post_url_template", POST_URL).replace("{post_id}", str(post_id))
 
 
 def finish(cfg, alias, post, extra=None):
@@ -199,24 +241,25 @@ def finish(cfg, alias, post, extra=None):
          "note": "Gui post_url cho user de mo bai tren Zernio, kiem tra va Publish bang tay.", **(extra or {})})
 
 
-def create_post(cfg, body):
+def create_post(cfg, body, key):
     # Idempotency-Key: retry trong 24h tra ve post cu, khong tao trung
-    return zapi(cfg, "POST", "/posts", body, {"Idempotency-Key": str(uuid.uuid4())})
+    return zapi(cfg, "POST", "/posts", body, {"Idempotency-Key": str(uuid.uuid4())}, key=key)
 
 
 def cmd_validate(a):
     """Dry-run qua /tools/validate/post: khong tao post, khong dang."""
     cfg = load()
     a.media = [m for m in (a.media or []) if not Path(m).exists()]  # validate khong xu ly file local
-    alias, body = build_post(cfg, a, {})
-    out({"page": alias, "result": zapi(cfg, "POST", "/tools/validate/post", body)})
+    alias, body, key = build_post(cfg, a, {})
+    out({"page": alias, "result": zapi(cfg, "POST", "/tools/validate/post", body, key=key)})
 
 
 def cmd_draft(a):
     cfg = load()
     # isDraft: true thang publishNow va scheduledFor -> post chi duoc luu, khong bao gio dang
-    alias, body = build_post(cfg, a, {"isDraft": True})
-    finish(cfg, alias, create_post(cfg, body), {
+    alias, body, key = build_post(cfg, a, {"isDraft": True})
+    finish(cfg, alias, create_post(cfg, body, key), {
+        **key_note(cfg, key or ZERNIO_KEY),
         "intended_time": a.intended_time,
         "note": "Gui post_url cho user kiem tra. User tu bam Publish tren Zernio, hoac muon dang ngay thi chay: publish <post_id>"})
 
@@ -237,8 +280,9 @@ def cmd_schedule(a):
         die(f"Gio khong hop le ({a.time}, {tz}): {e}")
     if when <= datetime.now(timezone.utc) + timedelta(minutes=5):
         die(f"Tu choi: {when.isoformat()} da qua hoac qua sat hien tai; Zernio se dang ngay lap tuc.")
-    alias, body = build_post(cfg, a, {"scheduledFor": when.isoformat(), "timezone": tz})
-    finish(cfg, alias, create_post(cfg, body), {"scheduled_for": when.isoformat()})
+    alias, body, key = build_post(cfg, a, {"scheduledFor": when.isoformat(), "timezone": tz})
+    finish(cfg, alias, create_post(cfg, body, key),
+           {"scheduled_for": when.isoformat(), **key_note(cfg, key or ZERNIO_KEY)})
 
 
 def account_id(p):
@@ -249,8 +293,7 @@ def account_id(p):
 def cmd_publish(a):
     """Dang NGAY mot draft. Khong co --i-have-user-approval: chi doc draft va in loi nhac de user duyet."""
     cfg = load()
-    cur = zapi(cfg, "GET", f"/posts/{a.post_id}")
-    cur = cur.get("post", cur)
+    cur, key = find_post(cfg, a.post_id)
     if cur.get("status") != "draft":
         die(f"Tu choi: post {a.post_id} dang o trang thai '{cur.get('status')}', chi dang duoc draft. "
             f"Xem tren Zernio: {post_url(cfg, a.post_id)}")
@@ -267,7 +310,7 @@ def cmd_publish(a):
              "note": "CHUA DANG. Gui nguyen van reminder + noi dung cho user, cho tra loi, roi chay lai voi --i-have-user-approval."})
         return
     # Khong gui platforms: Zernio giu nguyen page va first comment cua draft
-    res = zapi(cfg, "PUT", f"/posts/{a.post_id}", {"isDraft": False, "publishNow": True})
+    res = zapi(cfg, "PUT", f"/posts/{a.post_id}", {"isDraft": False, "publishNow": True}, key=key)
     p = res.get("post", res)
     status = p.get("status")
     failed = status in ("failed", "partial", "draft")
@@ -288,7 +331,9 @@ def cmd_publish(a):
 def cmd_check(a):
     """Kiem tra key, goi cuoc va tinh trang ket noi cac page. Chi doc."""
     cfg = load()
-    out({"usage": zapi(cfg, "GET", "/usage-stats"), "health": zapi(cfg, "GET", "/accounts/health")})
+    res = {name: {"usage": zapi(cfg, "GET", "/usage-stats", key=name),
+                  "health": zapi(cfg, "GET", "/accounts/health", key=name)} for name in zkeys(cfg)}
+    out({"keys": res} if len(res) > 1 else next(iter(res.values())))
 
 
 def cmd_update(a):
@@ -296,8 +341,7 @@ def cmd_update(a):
     if not (a.content_file or a.media is not None or a.first_comment is not None):
         die("Khong co gi de cap nhat: can --content-file, --media hoac --first-comment.")
     cfg = load()
-    cur = zapi(cfg, "GET", f"/posts/{a.post_id}")
-    cur = cur.get("post", cur)
+    cur, key = find_post(cfg, a.post_id)
     if cur.get("status") != "draft":
         die(f"Tu choi: post {a.post_id} dang o trang thai '{cur.get('status')}', chi duoc sua draft.")
     # isDraft: true giu post o trang thai draft; khong bao gio gui scheduledFor/publishNow
@@ -308,7 +352,7 @@ def cmd_update(a):
             die("Noi dung bai rong.")
         body["content"] = content
     if a.media is not None:  # --media khong kem gia tri = xoa het anh
-        body["mediaItems"] = [upload(cfg, m) if Path(m).exists() else {"type": "image", "url": m} for m in a.media]
+        body["mediaItems"] = [upload(cfg, m, key) if Path(m).exists() else {"type": "image", "url": m} for m in a.media]
     if a.first_comment is not None:  # --first-comment "" = xoa comment
         platforms = []
         for p in cur.get("platforms", []):
@@ -321,7 +365,7 @@ def cmd_update(a):
             platforms.append({"platform": p.get("platform"), "accountId": account_id(p),
                               **({"platformSpecificData": psd} if psd else {})})
         body["platforms"] = platforms
-    res = zapi(cfg, "PUT", f"/posts/{a.post_id}", body)
+    res = zapi(cfg, "PUT", f"/posts/{a.post_id}", body, key=key)
     p = res.get("post", res)
     if p.get("status") != "draft":
         die(f"Canh bao: sau khi cap nhat post o trang thai '{p.get('status')}', kiem tra ngay tren Zernio.")
@@ -332,7 +376,8 @@ def cmd_update(a):
 
 def cmd_status(a):
     cfg = load()
-    out({"post_url": post_url(cfg, a.post_id), **zapi(cfg, "GET", f"/posts/{a.post_id}")})
+    post, key = find_post(cfg, a.post_id)
+    out({"post_url": post_url(cfg, a.post_id), **key_note(cfg, key), "post": post})
 
 
 def main():
@@ -353,6 +398,7 @@ def main():
     s.set_defaults(f=cmd_download)
     s = sp.add_parser("upload")
     s.add_argument("file")
+    s.add_argument("--page", help="Page se dung anh nay (can khi co nhieu key Zernio)")
     s.set_defaults(f=cmd_upload)
     sp.add_parser("check").set_defaults(f=cmd_check)
     for n, f in (("validate", cmd_validate), ("draft", cmd_draft), ("schedule", cmd_schedule)):
