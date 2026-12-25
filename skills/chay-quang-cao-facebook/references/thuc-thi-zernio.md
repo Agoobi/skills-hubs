@@ -17,6 +17,15 @@ Cùng quy trình, cùng Gate, cùng quy tắc với đường BM (`thuc-thi-bm-a
 3. `check` → `accounts --write`. `401 / invalid_token` = key bị thu hồi, tạo key mới.
 4. Dùng qua MCP (Hermes): `mcp_servers.zernio.url: https://mcp.zernio.com/mcp`, header `Authorization: Bearer <key>`. ~118 tool quảng cáo **không** nằm ở tầng trên cùng: gọi qua `call_tool(name="<tool>", arguments={...})`, tìm tool bằng `call_tool(name="search_tools", arguments={"query": "..."})`. Tham số tool là **snake_case**; REST là **camelCase**. Thiếu MCP thì gọi REST trực tiếp `https://zernio.com/api/v1` với `Authorization: Bearer <key>`.
 
+### Nhiều tài khoản Zernio (nhiều key)
+
+Mỗi key là một tài khoản Zernio riêng, chỉ thấy Page và tài khoản quảng cáo đã kết nối trong chính nó. Key thứ hai trở đi đặt vào env `ZERNIO_API_KEY_2` … `ZERNIO_API_KEY_9`.
+
+- `check`, `accounts` đọc mọi key. Có từ 2 key, kết quả và `settings.json` ghi `zernio_key` = **tên biến** chứa key của tài khoản/Page đó (không phải giá trị key). `report`, `watch` tự chọn đúng key theo `--account`.
+- Gọi REST trực tiếp: lấy key từ **đúng biến** trong `zernio_key`, đi cùng `accountId` của chính key đó, ví dụ `-H "Authorization: Bearer $ZERNIO_API_KEY_2"`. Dùng nhầm key thì Zernio báo không thấy tài khoản: đổi sang đúng key, đừng kết luận là mất kết nối.
+- Một quảng cáo cần Page và tài khoản quảng cáo **trong cùng một key**. Page ở key này, tài khoản quảng cáo ở key kia → nói rõ và nhờ người dùng kết nối cả hai vào một tài khoản Zernio.
+- Một tài khoản quảng cáo có ở cả hai key thì script dùng key đứng trước.
+
 ## 2. Tìm tài khoản và tài sản
 
 | Việc | REST | Tool MCP |

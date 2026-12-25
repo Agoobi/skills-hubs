@@ -31,7 +31,7 @@
       "category": "marketing",
       "icon": "facebook",
       "tags": ["fanpage", "facebook", "zernio"],
-      "version": "0.3.0",
+      "version": "0.4.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["web", "terminal"], "env": ["ZERNIO_API_KEY"] },
       "featured": true
@@ -96,7 +96,7 @@
       "category": "marketing",
       "icon": "megaphone",
       "tags": ["facebook-ads", "meta-ads", "zernio", "business-manager", "report"],
-      "version": "0.1.1",
+      "version": "0.2.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["web", "terminal"], "env": ["FACEBOOK_ACCESS_TOKEN"], "env_alternatives": [["ZERNIO_API_KEY"]] },
       "featured": false
@@ -161,7 +161,7 @@
       "category": "operations",
       "icon": "server",
       "tags": ["hermes", "vps", "setup", "telegram", "zalo", "tramagent", "openrouter", "zernio", "crawl-meta-ads", "onboarding", "open-webui"],
-      "version": "0.7.0",
+      "version": "0.8.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["terminal"], "env": [] },
       "featured": false

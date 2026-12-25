@@ -18,6 +18,12 @@ open(path, "w").write("\n".join(out) + "\n")
 PY
 }
 
+# Ghi cac key Zernio co trong moi truong: ZERNIO_API_KEY, ZERNIO_API_KEY_2.._9 (khach co nhieu tai khoan Zernio). Trong = giu nguyen.
+set_zernio_keys() {
+  local n
+  for n in ZERNIO_API_KEY ZERNIO_API_KEY_{2..9}; do [ -z "${!n:-}" ] || setenv "$n" "${!n}"; done
+}
+
 # Clone/cap nhat hub, chep tung skill (id cach dau phay) vao ~/.hermes/skills/<category>/<id>, giu settings.json cu.
 install_skills() {
   local HUB="$HOME/.hermes/skills-hub-src" ref="${HUB_REF:-main}" id src cat dst

@@ -37,7 +37,7 @@ if [ "$HAS_TG" = "1" ]; then
   setenv TELEGRAM_ALLOWED_USERS "$ALLOWED_IDS"
   setenv TELEGRAM_HOME_CHANNEL "$HOME_CHANNEL"
 fi
-[ -n "$ZERNIO_API_KEY" ] && setenv ZERNIO_API_KEY "$ZERNIO_API_KEY"
+set_zernio_keys
 [ -n "${TRAM_CRAWL_KEY:-}" ] && setenv TRAM_CRAWL_KEY "$TRAM_CRAWL_KEY"   # Crawl API (skill crawl-meta-ads), khac key model sk-...
 
 if [ "${PROVIDER:-openrouter}" = "tramagent" ]; then

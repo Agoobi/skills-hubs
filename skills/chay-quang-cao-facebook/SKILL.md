@@ -1,7 +1,7 @@
 ---
 name: chay-quang-cao-facebook
 description: Lên kế hoạch, dựng PAUSED, báo cáo quảng cáo Facebook.
-version: 0.1.1
+version: 0.2.0
 author: Agoobi
 license: MIT
 metadata:
@@ -37,7 +37,7 @@ Mọi lệnh chạy bằng `python -I scripts/meta_ads.py <lệnh>` từ thư m�
 1. Copy `settings.example.json` thành `settings.json` (đã `.gitignore`).
 2. Chọn đường thực thi `execution`: `"bm"` hoặc `"zernio"`.
 3. **Đường BM:** tạo System User trong Business Settings, gán tài sản (tài khoản quảng cáo, Page, pixel), sinh token với các quyền ở `references/thuc-thi-bm-api.md`. Đặt token vào env `FACEBOOK_ACCESS_TOKEN` (ưu tiên) hoặc `settings.json > meta.access_token`. Điền `meta.business_id`.
-4. **Đường Zernio:** key `sk_...` vào env `ZERNIO_API_KEY` (hoặc `zernio.api_key`), kết nối tài khoản Meta Ads trong Zernio. Xem `references/thuc-thi-zernio.md`.
+4. **Đường Zernio:** key `sk_...` vào env `ZERNIO_API_KEY` (hoặc `zernio.api_key`), kết nối tài khoản Meta Ads trong Zernio. Khách có **nhiều tài khoản Zernio** thì thêm `ZERNIO_API_KEY_2`, `ZERNIO_API_KEY_3`… (tới `_9`): script tự đọc hết và ghi `zernio_key` cho từng tài khoản quảng cáo, Page. Xem `references/thuc-thi-zernio.md`.
 5. Chạy `check` rồi `accounts --write` để tự điền danh sách tài khoản quảng cáo và Page vào `settings.json`. Điền `test_scale` (CPA mục tiêu, trần ngân sách, hạn mức lỗ) trước khi scale.
 
 ## Bắt đầu mỗi phiên
