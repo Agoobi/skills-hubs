@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Them / cap nhat skill tu hub tren VPS DA CO Hermes, khong dung toi model, Telegram, Zalo, SOUL.md hay Open WebUI.
 # Dung: bash scripts/them-skill.sh <khach.env> [skill-id,...]
-#   Khong ghi skill-id thi lay SKILLS trong file env. Co TRAM_CRAWL_KEY thi tu them crawl-meta-ads.
+#   Khong ghi skill-id thi lay SKILLS trong file env. Co TRAM_CRAWL_KEY thi tu them crawl-meta-ads, du-lieu-facebook-google.
 #   File env chi can VPS_HOST (+ VPS_USER/VPS_PORT), va key skill can: TRAM_CRAWL_KEY, ZERNIO_API_KEY (+ _2.._9).
 # Ghi key moi vao ~/.hermes/.env thi restart gateway (de bot doc key); khong doi key thi khong restart.
 set -euo pipefail
@@ -16,7 +16,9 @@ set -a; # shellcheck disable=SC1090
 [ -n "${VPS_HOST:-}" ] || die "VPS_HOST dang trong trong $ENV_FILE"
 VPS_USER="${VPS_USER:-root}"; VPS_PORT="${VPS_PORT:-22}"
 SKILLS="${2:-${SKILLS:-}}"
-if [ -n "${TRAM_CRAWL_KEY:-}" ]; then case ",$SKILLS," in *,crawl-meta-ads,*) ;; *) SKILLS="${SKILLS:+$SKILLS,}crawl-meta-ads";; esac; fi
+if [ -n "${TRAM_CRAWL_KEY:-}" ]; then
+  for s in crawl-meta-ads du-lieu-facebook-google; do case ",$SKILLS," in *,$s,*) ;; *) SKILLS="${SKILLS:+$SKILLS,}$s";; esac; done
+fi
 [ -n "$SKILLS" ] || die "chua co skill nao: ghi skill-id hoac SKILLS trong file env"
 
 if [ -n "${TRAM_CRAWL_KEY:-}" ]; then

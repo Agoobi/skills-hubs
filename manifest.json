@@ -109,7 +109,20 @@
       "category": "marketing",
       "icon": "search",
       "tags": ["meta-ads", "facebook-ads", "ads-library", "crawl", "doi-thu", "tramagent"],
-      "version": "0.1.1",
+      "version": "0.1.2",
+      "agents": ["hermes"],
+      "requires": { "toolsets": ["terminal"], "env": ["TRAM_CRAWL_KEY"] },
+      "featured": false
+    },
+    {
+      "id": "du-lieu-facebook-google",
+      "path": "skills/du-lieu-facebook-google",
+      "name": "Bot Dữ liệu Facebook & Google",
+      "summary": "Lấy dữ liệu công khai qua TramAgent: Trang, bài viết, bình luận, nhóm, video Facebook và kết quả Google, xuất CSV",
+      "category": "marketing",
+      "icon": "search",
+      "tags": ["facebook", "fanpage", "binh-luan", "nhom", "google-search", "crawl", "tramagent"],
+      "version": "0.1.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["terminal"], "env": ["TRAM_CRAWL_KEY"] },
       "featured": false
@@ -161,7 +174,7 @@
       "category": "operations",
       "icon": "server",
       "tags": ["hermes", "vps", "setup", "telegram", "zalo", "tramagent", "openrouter", "zernio", "crawl-meta-ads", "onboarding", "open-webui"],
-      "version": "0.8.0",
+      "version": "0.9.0",
       "agents": ["hermes"],
       "requires": { "toolsets": ["terminal"], "env": [] },
       "featured": false
