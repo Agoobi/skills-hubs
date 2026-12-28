@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.8.0
+version: 0.9.0
 author: Agoobi
 license: MIT
 metadata:
@@ -57,7 +57,7 @@ Dùng khi người dùng nói "setup hermes cho khách", "cài bot lên VPS", "b
 | `ZERNIO_API_KEY_2` … `_9` | không | khách có nhiều tài khoản Zernio: mỗi tài khoản một key. Skill quảng cáo và skill viết bài tự đọc hết |
 | `CHAT_MODEL` | không | mặc định `deepseek-v4.1-flash` (TramAgent) hoặc `deepseek/deepseek-v4.1-flash` (OpenRouter) |
 | `IMAGE_MODEL` | không | mặc định `google/gemini-3.1-flash-lite-image` (model ảnh rẻ nhất). Chỉ dùng với OpenRouter |
-| `TRAM_CRAWL_KEY` | không | key Crawl API TramAgent `tc_...` (tramagent.com/crawl/keys). Có thì tự cài skill `crawl-meta-ads`. Xem mục "Crawl quảng cáo Meta" |
+| `TRAM_CRAWL_KEY` | không | key Crawl API TramAgent `tc_...` (tramagent.com/crawl/keys). Có thì tự cài skill `crawl-meta-ads` và `du-lieu-facebook-google`. Xem mục "Crawl quảng cáo Meta" |
 | `SKILLS` | không | mặc định `chay-quang-cao-facebook`; id skill trong `manifest.json`, cách nhau dấu phẩy |
 | `HUB_REF` | không | nhánh hub để lấy skill, mặc định `main`. Chỉ đổi khi thử skill ở nhánh PR chưa merge |
 | `OPENWEBUI` | không | mặc định `1`: cài Open WebUI. `0` để bỏ qua |
@@ -169,7 +169,8 @@ Trước khi chạy `setup.sh` trên VPS người dùng đưa, xem đã có gì:
 Skill `crawl-meta-ads` cho bot lấy quảng cáo từ Thư viện quảng cáo Meta qua Crawl API của TramAgent (tài liệu `https://tramagent.com/crawl-api`): theo từ khoá, theo trang đối thủ, chi tiết, lời thoại video, job chạy nền tới 5.000 quảng cáo, xuất CSV. Giá 150 ₫ mỗi lượt (~30 quảng cáo), lỗi và đọc lại không tính; trừ vào ví TramAgent dùng chung với key model.
 
 - Key là `tc_...` (khác key model `sk-...`), tạo ở tramagent.com/crawl/keys. Nên **một key mỗi khách** và đặt **mức chi tối đa**: chạm mức thì key đó trả 402 `key_limit`, key khác vẫn chạy.
-- Có `TRAM_CRAWL_KEY` trong file env thì `setup.sh` thử key (`GET /balance`, miễn phí), tự thêm `crawl-meta-ads` vào `SKILLS`, ghi key vào `~/.hermes/.env` dưới tên `TRAM_CRAWL_KEY`, rồi gọi thử `meta_crawl.py balance` trên VPS.
+- Cùng key đó dùng cho skill `du-lieu-facebook-google`: thông tin Trang, bài viết, bình luận, nhóm, video Facebook và kết quả Google (150 ₫ mỗi trang kết quả).
+- Có `TRAM_CRAWL_KEY` trong file env thì `setup.sh` thử key (`GET /balance`, miễn phí), tự thêm cả hai skill vào `SKILLS`, ghi key vào `~/.hermes/.env` dưới tên `TRAM_CRAWL_KEY`, rồi gọi thử `meta_crawl.py balance` trên VPS.
 - Skill khai báo `required_environment_variables: TRAM_CRAWL_KEY` nên Hermes cho lệnh của skill đọc biến này.
 - Người dùng không dán key vào chat; key chỉ nằm trong file env của khách (`chmod 600`) và `~/.hermes/.env`.
 

@@ -1,7 +1,7 @@
 ---
 name: crawl-meta-ads
 description: Crawl quảng cáo đối thủ từ Thư viện quảng cáo Meta.
-version: 0.1.1
+version: 0.1.2
 author: Agoobi
 license: MIT
 required_environment_variables:
@@ -23,6 +23,7 @@ tiêu đề, ảnh, video, link đích, nút kêu gọi, ngày bắt đầu, n�
 Dùng khi người dùng muốn: "xem đối thủ đang chạy quảng cáo gì", "crawl ads ngành spa", "lấy quảng cáo của trang X",
 "tìm mẫu quảng cáo / ý tưởng content", "quảng cáo nào chạy lâu nhất", "lời thoại video quảng cáo này", "xuất CSV quảng
 cáo". Muốn **chạy** quảng cáo của chính mình thì dùng skill `chay-quang-cao-facebook`.
+Muốn thông tin Trang, bài viết, bình luận, nhóm, video Facebook hoặc kết quả Google thì dùng `du-lieu-facebook-google`.
 
 ## Quy tắc sắt
 

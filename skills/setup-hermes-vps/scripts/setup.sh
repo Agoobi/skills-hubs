@@ -35,8 +35,9 @@ else
   IMAGE_MODEL="${IMAGE_MODEL:-google/gemini-3.1-flash-lite-image}"
 fi
 SKILLS="${SKILLS:-chay-quang-cao-facebook}"
-# Co key Crawl API (tc_...) thi tu cai them skill crawl quang cao Meta.
-if [ -n "${TRAM_CRAWL_KEY:-}" ]; then case ",$SKILLS," in *,crawl-meta-ads,*) ;; *) SKILLS="$SKILLS,crawl-meta-ads";; esac; fi
+# Co key Data API (tc_...) thi tu cai them hai skill dung key nay.
+DATA_SKILLS="crawl-meta-ads du-lieu-facebook-google"
+if [ -n "${TRAM_CRAWL_KEY:-}" ]; then for s in $DATA_SKILLS; do case ",$SKILLS," in *,$s,*) ;; *) SKILLS="$SKILLS,$s";; esac; done; fi
 OPENWEBUI="${OPENWEBUI:-1}"          # 1 = cai Open WebUI (HTTPS qua sslip.io); 0 = bo qua
 SESSION_IDLE_MINUTES="${SESSION_IDLE_MINUTES:-60}" # bao nhieu phut khong ai nhan thi tu lam moi cuoc tro chuyen (/new); 0 = tat
 [[ "$SESSION_IDLE_MINUTES" =~ ^(0|[1-9][0-9]*)$ ]] || die "SESSION_IDLE_MINUTES phai la so phut nguyen (0 = tat), dang la: $SESSION_IDLE_MINUTES"
@@ -47,7 +48,7 @@ for v in $REQ; do
   [ -n "${!v:-}" ] || die "$v dang trong trong $ENV_FILE"
 done
 case ",$SKILLS," in *,chay-quang-cao-facebook,*) [ -n "${ZERNIO_API_KEY:-}" ] || die "SKILLS co chay-quang-cao-facebook nhung ZERNIO_API_KEY trong";; esac
-case ",$SKILLS," in *,crawl-meta-ads,*) [ -n "${TRAM_CRAWL_KEY:-}" ] || die "SKILLS co crawl-meta-ads nhung TRAM_CRAWL_KEY trong (key tc_... o tramagent.com/crawl/keys)";; esac
+for s in $DATA_SKILLS; do case ",$SKILLS," in *,$s,*) [ -n "${TRAM_CRAWL_KEY:-}" ] || die "SKILLS co $s nhung TRAM_CRAWL_KEY trong (key tc_... o tramagent.com/crawl/keys)";; esac; done
 
 # Gop ID mac dinh + ID khach, bo trung, chi giu so.
 ALLOWED_IDS="$(echo "$DEFAULT_TELEGRAM_IDS,${CUSTOMER_TELEGRAM_IDS:-}" | tr -s ', ' '\n' | grep -E '^[0-9]+$' | awk '!s[$0]++' | paste -sd, -)"
@@ -81,7 +82,7 @@ if [ -n "${TRAM_CRAWL_KEY:-}" ]; then
   CR_JSON="$(cat /tmp/crawl-bal.$$)"; rm -f /tmp/crawl-bal.$$
   [ "$CR_CODE" = "401" ] && die "TRAM_CRAWL_KEY sai, da xoa hoac dang tat (401)"
   [ "$CR_CODE" = "200" ] || die "Crawl API tra HTTP $CR_CODE: $CR_JSON"
-  echo "  Crawl Meta Ads: OK, $CR_JSON"
+  echo "  Data API (Facebook, Google, quang cao Meta): OK, $CR_JSON"
 fi
 BOT_USERNAME=""
 if [ -n "${TELEGRAM_BOT_TOKEN:-}" ]; then
