@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.9.0
+version: 0.10.0
 author: Agoobi
 license: MIT
 metadata:
@@ -204,6 +204,8 @@ rồi restart gateway (`systemctl --user restart hermes-gateway`, bản Coquifly
 ## Việc hay gặp sau này
 
 - **Thêm/bớt Telegram ID, đổi model, đổi key:** sửa file env của khách rồi chạy lại bước 3. Script ghi đè giá trị cũ, giữ `settings.json` của skill.
+- **Bot dùng tài khoản ChatGPT báo `HTTP 400: The '<model>' model is not supported when using Codex with a ChatGPT account`:** ChatGPT đã bỏ model đó khỏi gói của khách, thử lại không hết và mọi lịch báo cáo cũng lỗi theo. Xem trước: `bash scripts/model-chatgpt.sh ~/khach/<ten-khach>.env` (chỉ đọc, miễn phí: gói, model còn dùng được, lịch hoặc profile nào còn ghim model cũ). **Hỏi người dùng chọn model rồi mới đổi**, gợi ý bản mới hơn cùng dòng (vd `gpt-5.6-terra` → `gpt-6.1-terra`): `bash scripts/model-chatgpt.sh ~/khach/<ten-khach>.env <model>`. Script chỉ nhận model có trong danh sách của tài khoản, sao lưu, restart đúng loại service (hệ thống hoặc `--user`), hỏng thì trả lại cấu hình cũ; bot đang làm việc hoặc sát giờ lịch hẹn thì từ chối. Tin khách gửi lúc lỗi phải gửi lại. Không muốn phụ thuộc gói ChatGPT nữa thì chuyển sang TramAgent.
+- **SSH vào VPS chạy lịch bằng root:** xem `loginctl show-user root -p Linger`. Ra `no` thì lúc thoát phiên SSH cuối cùng, systemd tắt luôn báo cáo đang chạy. Tránh giờ có lịch, hoặc giữ phiên SSH mở tới khi lịch chạy xong.
 - **Chỉ thêm / cập nhật skill** (vd `crawl-meta-ads`), kể cả trên VPS không cài bằng skill này: `bash scripts/them-skill.sh ~/khach/<ten-khach>.env <skill-id,...>`. Không đụng model, Telegram, Zalo.
 - **Thêm người được nhắn bot Zalo:** nhờ họ nhắn (hoặc @tag nick phụ trong nhóm) một tin, rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env` để liệt kê người vừa nhắn (tên, uid, đã được nhắn chưa), rồi `bash scripts/zalo-allow.sh ~/khach/<ten-khach>.env <uid>` để thêm và restart gateway. Plugin bỏ qua người lạ **im lặng**, log không có `Unauthorized`, nên "bot không trả lời" thì việc đầu tiên là chạy lệnh liệt kê. Tin gửi trước khi được thêm không được xử lý lại, người đó phải nhắn lại.
 - **Zalo mất đăng nhập** (`curl -s 127.0.0.1:8787/health` có `loggedIn:false`): chạy lại bước 3 với `ZALO=1`, script tự thử cookie cũ, không được thì gửi QR mới. Lý do rớt: `tail ~/.hermes-zalo/bridge.log`.

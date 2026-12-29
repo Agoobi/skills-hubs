@@ -6,6 +6,8 @@
 | `key chua them model deepseek-v4.1-flash` hoặc bot báo `MODEL_NOT_FOUND` | Chưa thêm model vào key TramAgent | Trang model `deepseek-v4.1-flash` trên tramagent.com → Thêm vào key → chọn đúng key |
 | Bot TramAgent báo lỗi `402` / `BALANCE_EXHAUSTED` | Hết số dư TramAgent | Nạp tiền ở tramagent.com/nap-tien, bot chạy lại ngay, không cần restart |
 | Bot báo nguồn đổi giá / model tạm dừng | Nguồn TramAgent đổi giá, model trên key bị tạm dừng | Trang API Keys → **Đồng ý giá mới** |
+| `HTTP 400: The '<model>' model is not supported when using Codex with a ChatGPT account` | ChatGPT bỏ model đó khỏi gói của khách, bot vẫn đặt cứng model cũ | `bash scripts/model-chatgpt.sh <env>` để xem model còn dùng được, rồi chạy lại kèm tên model mới |
+| `Encountered invalidated oauth token` hoặc `No Codex credentials stored` | Đăng nhập ChatGPT trên VPS hết hiệu lực | Khách đăng nhập lại: `hermes auth add openai-codex --type oauth`, hoặc chuyển sang TramAgent |
 | `OpenRouter key sai hoac het han` | Key gõ sai / bị thu hồi / hết hạn mức | Nhờ người dùng tạo key mới ở openrouter.ai/keys |
 | `Telegram bot token sai` | Token sai hoặc đã `/revoke` | Lấy token mới từ @BotFather |
 | `model ... khong ton tai` | OpenRouter đổi tên model | Xem `curl -s https://openrouter.ai/api/v1/models`, chọn id mới, sửa `CHAT_MODEL`/`IMAGE_MODEL` |
