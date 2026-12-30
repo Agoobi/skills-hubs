@@ -1,7 +1,7 @@
 ---
 name: setup-hermes-vps
 description: Cài Hermes lên VPS khách: model qua TramAgent ("setup tramagent", DeepSeek V4.1 Flash) hoặc OpenRouter, Telegram (vừa làm vừa nhắn) và/hoặc Zalo cá nhân (nick phụ, quét QR), Zernio, crawl quảng cáo Meta, Open WebUI.
-version: 0.10.0
+version: 0.10.1
 author: Agoobi
 license: MIT
 metadata:
@@ -119,7 +119,7 @@ Thấy `ZALO_QR:` thì gửi file. Thấy `XONG` thì báo kết quả. Thấy `
 
 Có dòng `CANH BAO: cong cu chua bat tren Zalo` mà thiếu `skills` hoặc `terminal` thì chưa bàn giao: bot sẽ trả lời "không có quyền" thay vì chạy skill.
 
-**An toàn:** `terminal` cho phép mọi người trong `ZALO_ALLOWED_USERS` bảo bot chạy lệnh trên VPS. Chỉ thêm người tin được. Bot dùng để tiếp khách lạ thì đừng dùng cách này, dùng skill `chatbot-tu-van`.
+**An toàn:** `terminal` cho phép mọi người trong `ZALO_ALLOWED_USERS` bảo bot chạy lệnh trên VPS. Chỉ thêm người tin được. Bot dùng để tiếp khách lạ thì đừng dùng cách này, dùng skill `chatbot-tu-van`. Chưa có ai trong danh sách thì script để bot **im lặng với tất cả**; đừng sửa tay `ZALO_ALLOWED_USERS` thành trống, vì plugin hiểu trống là cho mọi người đi qua và bot sẽ nhắn mã ghép nối cho người lạ.
 
 Nhắc khách: **đăng xuất Zalo Web/PC của nick phụ trước khi quét và đừng mở lại**, không thì phiên bot bị đá, phải quét lại. Zalo có thể khoá nick tự động hoá, vì vậy chỉ dùng nick phụ.
 

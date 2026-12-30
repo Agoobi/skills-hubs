@@ -12,6 +12,11 @@ XDG_RUNTIME_DIR="/run/user/$(id -u)"; export XDG_RUNTIME_DIR
 ZDIR="$HOME/.hermes-zalo"; QR="$ZDIR/qr.png"; CRED="$ZDIR/credentials.json"
 U="$HOME/.config/systemd/user/com.hermes.zaloplugin.service"
 PLUGIN_VER="${ZALO_PLUGIN_VERSION:-1.0.12}"
+own_id() { health | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("ownId") or "")
+except Exception: pass' 2>/dev/null || true; }
+# Gateway chay dich vu he thong (ban cai Coquifly) hoac --user (ban cai cua skill nay): restart dung loai dang co.
+gw_restart() { if systemctl cat hermes-gateway >/dev/null 2>&1; then systemctl restart hermes-gateway; else systemctl --user restart hermes-gateway; fi; }
 health() { curl -fsS --max-time 3 http://127.0.0.1:8787/health 2>/dev/null || true; }
 # Ghi log bridge ra file (biet ly do khi phien rot). --service-only viet lai unit nen goi lai sau moi lan.
 # mkdir truoc: VPS moi chua co ~/.hermes-zalo, systemd khong mo duoc file log -> bridge chet (209/STDOUT).
@@ -97,7 +102,15 @@ print(u.get("uid") or u.get("userId") or "", (u.get("display_name") or u.get("za
   OLD="$(grep '^ZALO_ALLOWED_USERS=' "$ENV" | cut -d= -f2- || true)"   # giu uid da them tay truoc do
   IDS="$(echo "$OLD,$IDS" | tr -s ', ' '\n' | grep -E '^[0-9]+$' | awk '!s[$0]++' | paste -sd, - || true)"
   setenv ZALO_PLUGIN_URL http://127.0.0.1:8787
-  setenv ZALO_ALLOWED_USERS "$IDS"                 # rong = Hermes chan het (plugin bo qua im lang)
+  # Danh sach TRONG thi plugin cho moi tin di qua, roi Hermes tu nhan "ma ghep noi" cho nguoi la (khach cua nick do).
+  # Chua co ai thi dat chinh uid cua nick phu: plugin luon bo tin cua chinh no, nen nghia la khong ai nhan duoc bot.
+  OWN="$(own_id)"; IDS="$(echo "$IDS" | tr ',' '\n' | grep -vxF "${OWN:-x}" | paste -sd, - || true)"
+  [ -n "$IDS$OWN" ] || { echo "LOI: khong lay duoc uid cua nick phu, chua noi bot de tranh nhan nham cho nguoi la"; exit 1; }
+  setenv ZALO_ALLOWED_USERS "${IDS:-$OWN}"
+  # Lop chan thu hai: nguoi la nhan rieng thi im lang. Da dat san trong config thi giu nguyen.
+  grep -qE '^unauthorized_dm_behavior:' "$HOME/.hermes/config.yaml" \
+    || hermes config set unauthorized_dm_behavior ignore </dev/null >/dev/null 2>&1 \
+    || { echo "LOI: khong dat duoc che do im lang voi nguoi la"; exit 1; }
   setenv ZALO_GROUP_MODE "${ZALO_GROUP_MODE:-mention}"
   setenv ZALO_LOG_IDS true                          # log "Zalo inbound: uid=..." de lay uid them vao danh sach
   for kv in tool_progress=off interim_assistant_messages=false show_reasoning=false busy_ack_detail=false \
@@ -120,7 +133,7 @@ print(u.get("uid") or u.get("userId") or "", (u.get("display_name") or u.get("za
   if [ -n "$FB" ]; then
     printf '\n<!-- MOC-FACEBOOK -->\n%s Không dùng công cụ zalo_* cho việc của Facebook. Không nói "chưa kết nối" hay "không có quyền" khi chưa chạy kiểm tra.\n' "${FB# }" >>"$SOUL"
   fi
-  echo "  Zalo: uid duoc nhan bot = ${IDS:-(chua co ai)} | nhom = ${ZALO_GROUP_MODE:-mention}"
+  echo "  Zalo: uid duoc nhan bot = ${IDS:-(chua co ai, bot im lang voi tat ca)} | nhom = ${ZALO_GROUP_MODE:-mention}"
 
   # Hermes KHONG bat san cong cu nao cho kenh den tu plugin nhu Zalo (Telegram thi co): bot chi con tool nhan tin,
   # khong doc duoc skill, khong chay duoc script. Chi bat mot lan cho moi danh sach (nho trong $TMARK), de chay lai
@@ -147,7 +160,7 @@ print(u.get("uid") or u.get("userId") or "", (u.get("display_name") or u.get("za
 
   pkill -f "gateway run --quiet --idle-exit" 2>/dev/null && sleep 2 || true
   LOG="$HOME/.hermes/logs/gateway.log"; MARK=$(wc -l 2>/dev/null <"$LOG" || echo 0)
-  systemctl --user restart hermes-gateway
+  gw_restart
   for _ in $(seq 1 20); do sleep 2; tail -n +"$((MARK+1))" "$LOG" 2>/dev/null | grep -q "Zalo: connected" && break; done
   if tail -n +"$((MARK+1))" "$LOG" | grep -q "Zalo: connected"; then
     echo "  Zalo: gateway da noi bridge ($(health | python3 -c 'import json,sys;print("ownId", json.load(sys.stdin).get("ownId"))'))"
@@ -156,5 +169,5 @@ print(u.get("uid") or u.get("userId") or "", (u.get("display_name") or u.get("za
     echo "LOI: gateway chua noi duoc Zalo"; exit 1
   fi
   grep -h "QR scanned by" "$ZDIR/bridge.log" 2>/dev/null | tail -1 | sed 's/^/  /' || true
-  [ -n "$IDS" ] || echo "  CANH BAO: chua co uid nao duoc nhan bot. Nho nguoi can dung nhan 1 tin vao nick phu roi lay uid trong log." ;;
+  [ -n "$IDS" ] || echo "  CANH BAO: chua co uid nao duoc nhan bot, bot dang im lang voi tat ca. Nho nguoi can dung nhan 1 tin vao nick phu roi them bang zalo-allow.sh." ;;
 esac

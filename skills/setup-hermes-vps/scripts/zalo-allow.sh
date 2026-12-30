@@ -22,6 +22,9 @@ set -euo pipefail
 export PATH="$HOME/.local/bin:$PATH"; XDG_RUNTIME_DIR="/run/user/$(id -u)"; export XDG_RUNTIME_DIR
 ENV="$HOME/.hermes/.env"; LOG="$HOME/.hermes/logs/gateway.log"
 CUR="$(grep '^ZALO_ALLOWED_USERS=' "$ENV" | cut -d= -f2- || true)"
+# uid cua chinh nick phu chi la cho giu cho khi chua co ai (xem zalo.sh), khong phai nguoi duoc nhan bot.
+OWN="$(curl -fsS --max-time 3 http://127.0.0.1:8787/health 2>/dev/null | python3 -c 'import json,sys;print(json.load(sys.stdin).get("ownId") or "")' 2>/dev/null || true)"
+CUR="$(echo "$CUR" | tr -s ', ' '\n' | grep -vxF "${OWN:-x}" | paste -sd, - || true)"
 if [ -z "$NEW" ]; then
   echo "Dang duoc nhan bot: ${CUR:-(chua ai)}"
   echo "Nguoi vua nhan nick phu (moi nhat cuoi):"
@@ -42,7 +45,7 @@ fi
 IDS="$(echo "$CUR,$NEW" | tr -s ', ' '\n' | grep -E '^[0-9]+$' | awk '!s[$0]++' | paste -sd, -)"
 if grep -q '^ZALO_ALLOWED_USERS=' "$ENV"; then sed -i "s|^ZALO_ALLOWED_USERS=.*|ZALO_ALLOWED_USERS=$IDS|" "$ENV"; else echo "ZALO_ALLOWED_USERS=$IDS" >>"$ENV"; fi
 MARK=$(wc -l <"$LOG" 2>/dev/null || echo 0)
-systemctl --user restart hermes-gateway
+if systemctl cat hermes-gateway >/dev/null 2>&1; then systemctl restart hermes-gateway; else systemctl --user restart hermes-gateway; fi
 for _ in $(seq 1 20); do sleep 2; tail -n +"$((MARK+1))" "$LOG" | grep -q "Zalo: connected" && break; done
 tail -n +"$((MARK+1))" "$LOG" | grep -q "Zalo: connected" || { echo "LOI: gateway chua noi lai Zalo"; exit 1; }
 echo "XONG. Duoc nhan bot: $IDS (nho nguoi moi them nhan lai 1 tin)"
